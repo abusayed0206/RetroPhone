@@ -9,3 +9,4 @@ dist/
 *.sf2
 /resources/
 /test-games/
+/.venv/

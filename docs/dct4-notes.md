@@ -87,3 +87,33 @@ From the Nokia RM-340/RM-341 service manual on ManualsLib (manual 3133141), page
 
 So the 3100 work (ARM7TDMI, UPP registers at `0x0600_0000`) carries over. Differences to expect: a newer
 UPP revision, UEMCLite instead of UEM, double the flash, a 128×160 TFT, Bluetooth/FM and camera blocks.
+
+## dct4-probe on the 3100 (N4, 2026-12-27)
+
+Tool: `tools/dct4_probe.py` (Python + Unicorn, research only). Command and full log: `docs/dct4-probe-3100.txt`:
+
+```
+.venv/Scripts/python tools/dct4_probe.py resources/firmware/DCT4_unpacked/RH-19dp_v_9.00__mcu06.11/rh19__06.110.plain --max 30000000 --ram 0x07000000=0x100000
+```
+
+Unicorn needs **SCTLR.B and CPSR.E both set** for big-endian ARMv4 data; with B alone, loads are
+byte-reversed. The probe sets both (and SCTLR.EE for exception entry).
+
+What the firmware did, in order:
+
+1. Reset code (`0x0105B300`): `0x06010004 = 0x80`, `0x06009000 = 0x0111`, waits for bit 0 of `0x06009000`
+   (passes, since bit 0 was written).
+2. C start-up `0x012FCDC4`: `0x06100000 = 0x2800`, `0x0600C008 = 3`, `0x06010008`-`0x06010020 = 0xFFFF`
+   (likely interrupt masks), `0x06010024`/`28`, a block at `0x060102xx`/`0x060104xx`, and 8 writes at
+   `0x0600F000`-`0x0600F00E` (`2A10 D004 C280 0080 0000 000F 0000 0000`, maybe the memory/bus controller).
+3. `memset(0x07000000, 0, 0x1FE0)`: **RAM at `0x0700_0000`** (8 KB cleared; size unknown, mapped 1 MB).
+4. 165 Thumb `svc 0xAB` and 6 ARM `svc 0x123456`: **ARM semihosting** (debugger I/O). The probe answers -1
+   (no debugger).
+5. **Debug trace port at `0x0400_0000 + channel << 16`**: printf output appears as bytes. Channel `0xEF`
+   printed `*** assertion failed: hw_cbus.c, 432, "CBUS Busy!"` then `hw_reset_generate`.
+6. `hw_reset_generate` (`0x0129D7C8`): polls bit 8 of `0x0600D000` up to 1024 times, writes 4 or 8 to the
+   reset register (pool word at `0x0129DA68`), then halts in `b .` at `0x0129D7F8`.
+
+So the first missing device is **CBUS**, the serial bus from the UPP to the UEM power/audio chip.
+Likely registers: `0x0600D002 = 0x300`, `0x0600D004 = 0x205`, `0x0600D008 = 0`, then reads of
+`0x0600D00E` and `0x0600D010`. 102 distinct register accesses in total before the stop.

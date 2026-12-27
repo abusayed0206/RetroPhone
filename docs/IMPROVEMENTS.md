@@ -24,6 +24,10 @@ Open work only, most important first in each group. Remove an item when it is do
 
 ## Firmware unpacking
 
+- The descrambler is nokia-recomp's `dct4decrypt.py` run from `resources/tools` (allowed by the user for one
+  exact command). Port it into our own tool or the Rust engine (MIT, keep the notice) so the 2600c-2 and
+  other phones can be descrambled without it.
+
 - RH-18 (1100), RM-104 (5140i) and RM-4 installers are not InstallShield (no `data1.cab`); find their format.
 - The `.dpc` files also carry operator settings (`.pp`, `.mcs`, `.ws2`, ...) that Phoenix writes after
   flashing. Real phones had them; a booted emulator may need some (default profile, colour scheme).

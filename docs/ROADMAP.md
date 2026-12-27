@@ -219,8 +219,8 @@ RH-30 17.1, RM-13 153.1, RM-17 5.10/5.20, RM-37 7.1/7.2, RM-72 134.1/134.2, NPM-
 Not InstallShield, unpacker needed: RH-18 (1100), RM-104 (5140i) x2, RM-4.
 
 | N3 | Read the 3100 MCU image: format, load address, entry point, Thumb/ARM | N1 | notes in `docs/dct4-notes.md` | done 2026-12-27: format in `tools/dct4_flash.py`; descrambled with nokia-recomp `dct4decrypt.py`; big-endian ARM7, reset code at `0x0105B300`, first registers `0x06009000`/`0x06010004` |
-| N4 | `dct4-probe`: run the MCU image on the DCT3 engine's ARM core (`src/core/dct3_core.h` takes I/O hooks) and log every hardware register access until it stops | N3 | log of the first registers touched and where boot halts | todo |
-| N5 | Map the hardware from N4: UPP ASIC timers, interrupts, keypad, LCD controller, CCONT/UEM power chip. Reuse public DCT4 notes (Blacksphere, Nokix, osmocom list) | N4 | each register group named in `docs/dct4-notes.md` | todo |
+| N4 | `dct4-probe`: run the MCU image on an ARM core and log every hardware register access until it stops | N3 | log of the first registers touched and where boot halts | done 2026-12-27: `tools/dct4_probe.py` (Python + Unicorn, research only); 3100 runs to a CBUS assertion (`hw_cbus.c` 432 "CBUS Busy!"), see `docs/dct4-notes.md` |
+| N5 | Map the hardware from N4 (first: the CBUS controller at `0x0600D0xx` and the UEM chip behind it): UPP ASIC timers, interrupts, keypad, LCD controller, CCONT/UEM power chip. Reuse public DCT4 notes (Blacksphere, Nokix, osmocom list) | N4 | each register group named in `docs/dct4-notes.md` | todo |
 | N6 | Fake each peripheral just enough to pass boot, one at a time | N5 | boot reaches the first LCD write | todo |
 | N7 | LCD model (128×128 colour) and screen dump | N6 | PNG of the first screen | todo |
 | N8 | Keypad and boot to standby | N7 | PNG of 3100 standby; key press changes the screen | todo |
