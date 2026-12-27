@@ -390,3 +390,34 @@ Idle loops now **skip ahead to the next scheduled interrupt**.
 `Resume MTC_CTRL_TASK` → `st_background_selftests_run()` → `os_reg_event_mode_start()` → **`mtc_idle_loop()`**.
 Then `hw_reset_generate(0x18)`, called from `0x01679124` when an event value equals `0xA1`, most likely the
 control task acting on the failed start-up self-tests (`SELFTEST_FAIL:FATAL`). Next: P10, the self-tests.
+
+## P10: power-up self-tests pass (2026-12-27)
+
+The "self-tests" are ngfxe's **13 power-up loop tests**: the UPP test interface (TESTIF, `0x0600F000`,
+`+0x0C`/`+0x0E` = connection-test lines) switches a UPP↔UEM interface pin onto a GenIO bit of the PUP block
+(`0x06010200`: set `+0x02/+0x06/+0x2C`, clear `+0x04/+0x08/+0x2E`, pin status `+0x0A/+0x0C/+0x30`, MBUS
+`+0x1C` bit 9 direct mode, `+0x1E` bit 7 TX / bit 6 RX). The firmware drives a GenIO output and reads the
+level back through a loop inside the UEM, enabled by a UEM register:
+
+| Loop (UEM pins) | Lines (GenIO) | Enable |
+| --- | --- | --- |
+| EARDATA → MICDATA | 0 → 1 | UEM reg 0x0A bit 3 |
+| TXID → RXID, TXQD → RXQD | 2 → 3, 4 → 5 | UEM reg 0x1B bit 10 |
+| AUXD → UEMINT, SLEEPX → SLEEPCLK | 6 → 7, 8 → 9 | UEM reg 0x0C bit 5 |
+| SIMCLKI → SIMIODAI (gate SIMIOCTRL) | 16 → 17 (gate 18) | UEM reg 0x0C bit 5 |
+| MBUSTX → MBUSRX | MBUS pad | always |
+
+Tables from ngfxe (`ngfxe-parts::upp::TESTIF_LINES_UPP8M`, `ngfxe-parts::uem::SELFTEST_LOOPS_UEMK`,
+`ngfxe-ip-upp::stwire`); reimplemented in `crates/nokia-dct4/src/selftest.rs` (with a unit test).
+Also added: the **1 ms call timer** (group 2 bit 0, every 26,000 instructions while enabled).
+
+Result: `st_startup_selftests_run()` passes, start-up reason **`MTC_NORMAL`** (was `MTC_SELFTEST_FAIL`), and the
+start-up again runs to `mtc_idle_loop()`.
+
+## The next blocker: the DSP (2026-12-27)
+
+After `mtc_idle_loop()` the phone still calls `hw_reset_generate(0x18)`. The cause, from `0x010FA56C`: the control
+task logs `TRA_MTC_PNS_DEV_TIMEOUT` and picks action `0xA1` (reset) when a PhoNet device (code `0x7C`) has not
+answered: the **Lead3 DSP**, which we do not emulate. ngfxe answers it either by running the DSP's own code
+(LLE, `ngfxe-cpu-c55x`) or with an HLE stand-in at the MDI mailbox (`ngfxe-dsp-hle-mdi`, about 11,300 lines:
+GSM layer 1, sleep-clock calibration, tones, MIDI, speech).

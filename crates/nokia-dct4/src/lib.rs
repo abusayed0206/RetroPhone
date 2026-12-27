@@ -7,6 +7,7 @@
 pub mod bus;
 pub mod flash;
 pub mod lcd;
+pub mod selftest;
 
 use armv4t_emu::{Cpu, Exception, Memory, Mode, reg};
 pub use bus::{Bus, Config, Fault};

@@ -3,6 +3,7 @@
 
 use crate::flash::FlashChip;
 use crate::lcd::Lcd;
+use crate::selftest::Wiring;
 use std::collections::BTreeMap;
 
 pub const FLASH: u32 = 0x0100_0000;
@@ -30,6 +31,8 @@ const MTITR: u32 = CTSI + 0x118; // match: the OS tick fires when MTCR reaches i
 const SWINT: u16 = 0x7800;
 /// OS tick (source 0x408): group 2 bit 7.
 pub const IRQ_OS_TICK: (usize, u16) = (2, 1 << 7);
+/// 1 ms call timer (source 0x40F): group 2 bit 0, raised every millisecond while enabled.
+pub const IRQ_CALL_TIMER: (usize, u16) = (2, 1 << 0);
 /// DMA done: group 2 bit 6 (handler 0x01082F1D); raised this many instructions after a transfer.
 pub const IRQ_DMA: (usize, u16) = (2, 1 << 6);
 const DMA_IRQ_DELAY: u64 = 2_000;
@@ -49,6 +52,8 @@ pub struct Config {
     pub adc: u16,
     /// CPU instructions per edge of the 32,768 Hz timer clock (about 26 MHz / 32,768).
     pub instr_per_32k: u64,
+    /// CPU instructions per millisecond (call timer).
+    pub instr_per_ms: u64,
 }
 
 impl Default for Config {
@@ -68,6 +73,7 @@ impl Default for Config {
             uem: vec![(0x1F, 0x0002)],
             adc: 0x0200,
             instr_per_32k: 793,
+            instr_per_ms: 26_000,
         }
     }
 }
@@ -100,6 +106,8 @@ pub struct Bus {
     /// Writes to the display serial data register (CBUS block + 0x1C), and DMA register writes.
     pub serial_log: Vec<(u32, u16)>,
     pub lcd: Lcd,
+    /// Power-up loop-test wiring (TESTIF + GenIO + UEM loops).
+    pub wiring: Wiring,
     /// Pending interrupt bits per group.
     pub irq_pending: [u16; 7],
     /// Disabled (masked) bits per group; all masked at reset.
@@ -108,6 +116,7 @@ pub struct Bus {
     pub fiq_depth: u16,
     /// When the OS tick is next due (instruction count).
     tick_due: u64,
+    call_due: u64,
     /// Interrupts to raise later: (instruction count, group, bits).
     pub irq_events: Vec<(u64, usize, u16)>,
     pub irqs_raised: u64,
@@ -173,11 +182,13 @@ impl Bus {
             log_mmio: false,
             serial_log: Vec::new(),
             lcd: Lcd::default(),
+            wiring: Wiring::default(),
             irq_pending: [0; 7],
             irq_masked: [0xFFFF; 7],
             irq_depth: 0,
             fiq_depth: 0,
             tick_due: u64::MAX,
+            call_due: 0,
             irq_events: Vec::new(),
             irqs_raised: 0,
             next_event: u64::MAX,
@@ -263,6 +274,12 @@ impl Bus {
     }
 
     fn mmio_read(&mut self, addr: u32, size: usize) -> u32 {
+        if size == 2
+            && let Some(v) = self.wiring.read(addr, &self.uem)
+        {
+            self.seen(addr, false, v as u32);
+            return v as u32;
+        }
         let v = match addr {
             0x0600_8000 | 0x0600_9000 => self.reg(addr) | 1, // clock/PLL lock bit
             MTPCR => {
@@ -298,6 +315,7 @@ impl Bus {
             v |= self.reg(addr) & 0x78; // a control write keeps the clock mode bits
         }
         self.regs.insert(addr, v);
+        self.wiring.write(addr, v);
         let dma_setup = (0x0610_000C..0x0610_0100).contains(&addr);
         if (dma_setup
             || ((addr == CBUS + 0x1C || addr == CBUS + 0x1A) && self.serial_log.len() < 600))
@@ -408,6 +426,14 @@ impl Bus {
 
     /// Raises due events; true when an unmasked IRQ is pending and the IRQ depth is 0.
     pub fn irq_line(&mut self) -> bool {
+        if self.now >= self.call_due {
+            // shortcut: runs whenever unmasked (the real one also needs CTSI CC1 bit 11)
+            self.call_due = self.now + self.cfg.instr_per_ms;
+            if self.irq_masked[IRQ_CALL_TIMER.0] & IRQ_CALL_TIMER.1 == 0 {
+                self.irq_pending[IRQ_CALL_TIMER.0] |= IRQ_CALL_TIMER.1;
+                self.irqs_raised += 1;
+            }
+        }
         if self.now >= self.tick_due {
             self.irq_pending[IRQ_OS_TICK.0] |= IRQ_OS_TICK.1;
             self.irqs_raised += 1;
@@ -438,7 +464,12 @@ impl Bus {
 
     /// The next instruction count at which an interrupt is scheduled, if any.
     pub fn next_due(&self) -> Option<u64> {
-        let d = self.tick_due.min(self.next_event);
+        let call = if self.irq_masked[IRQ_CALL_TIMER.0] & IRQ_CALL_TIMER.1 == 0 {
+            self.call_due
+        } else {
+            u64::MAX
+        };
+        let d = self.tick_due.min(self.next_event).min(call);
         (d != u64::MAX).then_some(d)
     }
 

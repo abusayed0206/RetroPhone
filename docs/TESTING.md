@@ -165,6 +165,7 @@ PASS does not prove the picture is right, so look at new games in the app too.
 | 2026-12-27 | Windows 11, Rust release | nokia-dct4 + display model + DMA (6 unit tests) | 2600c-2 RM-340 v07.60 | `dct4-run --png` | Partial pass: tests pass; first screen saved: 26 display commands, window 128x160, top 64 rows white (start-up clear); rest needs DMA-done interrupt |
 | 2026-12-27 | Windows 11, Rust release | nokia-dct4 + interrupt controller, DMA-done, RNG mixing, flash busy | 2600c-2 RM-340 v07.60 | `dct4-run --png` | Progress: full 128x160 white start-up frame; start-up log to `Resume MTC_CTRL_TASK`; then idle loop (no tick) or reset after 14 ticks (`--tick 50000`) |
 | 2026-12-27 | Windows 11, Rust release | nokia-dct4 + CTSI (ngfxe facts), MCU timer, idle skip | 2600c-2 RM-340 v07.60 | `dct4-run --max 3e9` | Progress: 119 interrupts, start-up completes to `mtc_idle_loop()`; then `hw_reset_generate(0x18)` (self-test failure suspected); 33 M instr/s |
+| 2026-12-27 | Windows 11, Rust release | nokia-dct4 + loop-test wiring + call timer (7 unit tests) | 2600c-2 RM-340 v07.60 | `dct4-run --max 3e9` | Pass for self-tests (`MTC_NORMAL`); start-up to `mtc_idle_loop()`; then reset: DSP not answering (`TRA_MTC_PNS_DEV_TIMEOUT`) |
 
 ## Manual results
 
