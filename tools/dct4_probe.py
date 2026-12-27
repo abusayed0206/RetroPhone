@@ -11,6 +11,8 @@ usage: .venv/Scripts/python tools/dct4_probe.py <mcu.plain> [options]
   --set ADDR=MASK   hardware register: reads always have these bits set (repeatable)
   --value ADDR=V    hardware register: reads always return V (repeatable)
   --ram ADDR=SIZE   map extra RAM (repeatable)
+  --dump FILE       at the stop, write internal RAM (0x0-0xFFFFF) to FILE
+  --strict-rom      stop at a ROM function that has no stand-in (default: return 0 and go on)
   --trace           print every hardware access, not only the first of each
 
 Hardware registers (default 0x06000000-0x060FFFFF) remember the last value written and return it
@@ -35,9 +37,20 @@ REGIONS = [  # base, size, name (PoC||GTFO 0x03 memory map; internal RAM from th
     (0x0500_0000, 0x0010_0000, 'API RAM'),
 ]
 MMIO, MMIO_SIZE = 0x0600_0000, 0x0100_0000
+# Further register windows found with this probe: (base, size).
+MMIO_EXTRA = [(0x0510_0000, 0x0010_0000)]  # read-modify-write of 0x05100002 bit 0 (DSP interface?)
 # Debug trace port: firmware printf writes bytes to 0x0400_0000 + channel << 16 (found 2026-12-27).
 TRACE, TRACE_SIZE = 0x0400_0000, 0x0100_0000
-POLL_LIMIT = 200_000  # same register read this many times from the same PC: stuck polling
+POLL_LIMIT = 200_000
+ROM, ROM_SIZE = 0x0084_0000, 0x000C_0000  # secured ROM; its code is not in any firmware file
+# Status bits the firmware waits for, always reported as set (addr -> bits). Found with this probe.
+BUILTIN_SETS = {
+    0x0600_8000: 0x0001,  # clock/PLL control: waits for bit 0 after each write (RAM code at 0x078E)
+    0x0600_9000: 0x0001,  # second clock/PLL block, same routine (also the reset-code wait)
+}
+TIMER_STEP = 256     # counter ticks per read; bigger -> smaller calibrated delay scale
+TIMER = 0x0601_0100  # timer block; +0x12 is a 16-bit down-counter (delay calibration at 0x0129C7B8)
+CBUS = 0x0601_0400  # CBUS controller (serial bus to UEM); layout from hw_cbus.c at 0x0129BD90 in 3100 v6.11  # same register read this many times from the same PC: stuck polling
 
 
 def num(text):
@@ -53,10 +66,14 @@ class Probe:
     def __init__(self, args):
         self.args = args
         self.regs = {}                 # register address -> last written value
-        self.sets = dict(args.set)     # address -> bits forced on in reads
+        self.sets = {**BUILTIN_SETS, **dict(args.set)}  # address -> bits forced on in reads
         self.values = dict(args.value) # address -> fixed read value
         self.seen = collections.OrderedDict()  # (kind, addr) -> [count, first pc, first value]
         self.polls = collections.Counter()
+        self.timer_count = 0  # multiples of TIMER_STEP, so it can equal a compare value of 0
+        self.cbus_cmd = 0                    # last value written to CBUS + 0x22
+        self.cbus_regs = collections.defaultdict(int)  # (device, register) -> value on the far side
+        self.cbus_log = []
         self.stop_reason = None
         self.steps = 0
 
@@ -70,19 +87,27 @@ class Probe:
         for base, size, _ in REGIONS + [(b, n, 'extra RAM') for b, n in args.ram]:
             uc.mem_map(base, size)
         uc.mem_map(MMIO, MMIO_SIZE)
+        for base, size in MMIO_EXTRA:
+            uc.mem_map(base, size)
+            uc.hook_add(UC_HOOK_MEM_READ, self.on_read, begin=base, end=base + size - 1)
+            uc.hook_add(UC_HOOK_MEM_WRITE, self.on_write, begin=base, end=base + size - 1)
         uc.mem_map(TRACE, TRACE_SIZE)
         self.trace = collections.defaultdict(bytearray)  # channel -> bytes written
         flash = open(args.mcu, 'rb').read()[:FLASH_SIZE]
         uc.mem_write(FLASH, b'\xff' * FLASH_SIZE)
         uc.mem_write(FLASH, flash)
+        # Raw (not descrambled) view of flash at +0x0800_0000 (PoC||GTFO 0x03). Unknown bytes stay erased.
+        uc.mem_map(FLASH + RAW_ALIAS, FLASH_SIZE)
+        uc.mem_write(FLASH + RAW_ALIAS, b'\xff' * FLASH_SIZE)
         if args.raw:
-            uc.mem_map(FLASH + RAW_ALIAS, FLASH_SIZE)
             uc.mem_write(FLASH + RAW_ALIAS, open(args.raw, 'rb').read()[:FLASH_SIZE])
         uc.hook_add(UC_HOOK_MEM_READ, self.on_read, begin=MMIO, end=MMIO + MMIO_SIZE - 1)
         uc.hook_add(UC_HOOK_MEM_WRITE, self.on_write, begin=MMIO, end=MMIO + MMIO_SIZE - 1)
         uc.hook_add(UC_HOOK_MEM_WRITE, self.on_trace, begin=TRACE, end=TRACE + TRACE_SIZE - 1)
         uc.hook_add(UC_HOOK_MEM_UNMAPPED, self.on_unmapped)
         uc.hook_add(UC_HOOK_INTR, self.on_interrupt)
+        uc.hook_add(UC_HOOK_CODE, self.on_rom, begin=ROM, end=ROM + ROM_SIZE - 1)
+        self.rom_calls = collections.Counter()
         self.swis = collections.Counter()
 
     def pc(self):
@@ -103,12 +128,30 @@ class Probe:
     def on_write(self, uc, access, addr, size, value, user):
         self.regs[addr] = value
         self.note('write', addr, size, value)
+        if addr == CBUS + 0x22:
+            self.cbus_cmd = value
+            if value & 0x100:  # read: the answer appears in +0x24 (high) and +0x26 (low)
+                dev_reg = ((value >> 5) & 7, value & 0x1F)
+                v = self.cbus_regs[dev_reg]
+                self.regs[CBUS + 0x24], self.regs[CBUS + 0x26] = v >> 16, v & 0xFFFF
+                self.cbus_log.append(('read', *dev_reg, v, self.pc()))
+        elif addr == CBUS + 0x26 and self.cbus_cmd & 0x200:  # write completes with the low data word
+            dev_reg = ((self.cbus_cmd >> 5) & 7, self.cbus_cmd & 0x1F)
+            v = self.regs.get(CBUS + 0x24, 0) << 16 | value
+            self.cbus_regs[dev_reg] = v
+            self.cbus_log.append(('write', *dev_reg, v, self.pc()))
 
     def on_trace(self, uc, access, addr, size, value, user):
         self.trace[(addr - TRACE) >> 16] += (value & ((1 << 8 * size) - 1)).to_bytes(size, 'big')
 
     def on_read(self, uc, access, addr, size, value, user):
         v = self.values.get(addr, self.regs.get(addr, 0) | self.sets.get(addr, 0))
+        if addr == TIMER + 0x12:
+            # shortcut: ticks once per read, not with elapsed time; replace with a cycle-based timer in N6
+            self.timer_count = (self.timer_count - TIMER_STEP) & 0xFFFF
+            v = self.timer_count
+        if addr == CBUS + 0x22:
+            v |= 0x400  # bit 10: transfer finished (the firmware polls it before every transfer)
         v &= (1 << (8 * size)) - 1
         uc.mem_write(addr, v.to_bytes(size, 'big'))
         self.note('read', addr, size, v)
@@ -141,6 +184,30 @@ class Probe:
         uc.reg_write(UC_ARM_REG_LR, pc)
         uc.reg_write(UC_ARM_REG_PC, 0x08)
 
+    def on_rom(self, uc, addr, size, user):
+        r = [uc.reg_read(UC_ARM_REG_R0 + i) for i in range(4)]
+        lr = uc.reg_read(UC_ARM_REG_LR)
+        self.rom_calls[addr] += 1
+        if self.rom_calls[addr] <= 3:
+            print(f'  ROM call {addr:#010x} r0 {r[0]:#x} r1 {r[1]:#x} r2 {r[2]:#x} r3 {r[3]:#x} from {lr:#010x}')
+        if addr == ROM:
+            # shortcut: guessed from the only caller seen (0x01353B8E: dst, src, 0x28): a copy. Confirm in N5.
+            uc.mem_write(r[0], bytes(uc.mem_read(r[1], r[2])))
+        elif addr == ROM + 0x0E:
+            # In-place block decryption (data, length multiple of 8, buffer, mode 0x20): the "Claudia"
+            # SAFER K-64 with the chip's own key (g3gg0, DCT4 #1). The key is unknown, so leave the data;
+            # the caller (0x01353B28) then treats the security block as invalid and carries on.
+            pass
+        elif self.args.strict_rom:
+            self.stop_reason = f'ROM call to {addr:#010x} (no stand-in) from {lr:#010x}'
+            uc.emu_stop()
+            return
+        else:
+            # shortcut: unknown ROM function returns 0 and does nothing; every call is listed in the report.
+            # Seen: 0x840016(r0-r3 = header region bases 0x01550000, 0x02000000, 0x02600000, 0x02800000).
+            uc.reg_write(UC_ARM_REG_R0, 0)
+        uc.reg_write(UC_ARM_REG_PC, lr)  # return like `bx lr`; Unicorn takes bit 0 as the Thumb flag
+
     def on_unmapped(self, uc, access, addr, size, value, user):
         kind = {UC_MEM_READ_UNMAPPED: 'read', UC_MEM_WRITE_UNMAPPED: 'write',
                 UC_MEM_FETCH_UNMAPPED: 'fetch'}.get(access, str(access))
@@ -164,6 +231,8 @@ class Probe:
 
     def report(self):
         uc = self.uc
+        if getattr(self.args, 'dump', None):
+            open(self.args.dump, 'wb').write(uc.mem_read(0, 0x100000))
         print(f'\nstopped: {self.stop_reason or "budget reached"} after about {self.steps:,} instructions')
         print(f'pc {self.pc():#010x} lr {uc.reg_read(UC_ARM_REG_LR):#010x} sp {uc.reg_read(UC_ARM_REG_SP):#010x}'
               f' cpsr {uc.reg_read(UC_ARM_REG_CPSR):#x}')
@@ -171,6 +240,11 @@ class Probe:
         for channel, data in sorted(self.trace.items()):
             text = data.decode('latin-1')
             print(f'trace channel {channel:#x} ({len(data)} bytes): {text[:600]!r}')
+        if self.rom_calls:
+            print('ROM calls:', ', '.join(f'{a:#x} x{c}' for a, c in self.rom_calls.items()))
+        if self.cbus_log:
+            print(f'CBUS transfers ({len(self.cbus_log)}): ' + ', '.join(
+                f'{k} dev{d} reg{r:#x}={v:#x}' for k, d, r, v, _ in self.cbus_log[:60]))
         if self.swis:
             print('SWIs:', ', '.join(f"{n:#x}{' (Thumb)' if t else ''} x{c}" for (n, t), c in self.swis.items()))
         print(f'\n{len(self.seen)} distinct hardware accesses (first pc, count):')
@@ -190,7 +264,7 @@ def self_test():
                        0xEAFFFFFE)  # b .  (stay here)
     with tempfile.NamedTemporaryFile(delete=False) as f:
         f.write(b'\xff' * 0x100 + code)
-    args = argparse.Namespace(mcu=f.name, raw=None, ram=[], start=FLASH + 0x100, max=1000, set=[], value=[], trace=False)
+    args = argparse.Namespace(mcu=f.name, raw=None, ram=[], strict_rom=False, start=FLASH + 0x100, max=1000, set=[], value=[], trace=False)
     p = Probe(args)
     p.run()
     os.unlink(f.name)
@@ -218,6 +292,8 @@ def main():
     ap.add_argument('--set', type=rule, action='append', default=[])
     ap.add_argument('--value', type=rule, action='append', default=[])
     ap.add_argument('--ram', type=rule, action='append', default=[])
+    ap.add_argument('--dump')
+    ap.add_argument('--strict-rom', action='store_true')
     ap.add_argument('--trace', action='store_true')
     Probe(ap.parse_args()).run()
 

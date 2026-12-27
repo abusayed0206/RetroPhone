@@ -117,3 +117,43 @@ What the firmware did, in order:
 So the first missing device is **CBUS**, the serial bus from the UPP to the UEM power/audio chip.
 Likely registers: `0x0600D002 = 0x300`, `0x0600D004 = 0x205`, `0x0600D008 = 0`, then reads of
 `0x0600D00E` and `0x0600D010`. 102 distinct register accesses in total before the stop.
+
+## N5 progress (2026-12-27): from "CBUS Busy!" to the OS call timer
+
+Command (log in `docs/dct4-probe-3100.txt`):
+
+```
+python tools/dct4_flash.py <dir>/rh19__06.110 <dir>/rh19__06.110.raw          # scrambled flat image
+.venv/Scripts/python tools/dct4_probe.py <dir>/rh19__06.110.plain --raw <dir>/rh19__06.110.raw \
+    --max 1500000000 --ram 0x07000000=0x100000 --ram 0x00700000=0x100000
+```
+
+Hardware found and modelled in `tools/dct4_probe.py`:
+
+| Address | What | How the probe answers |
+| --- | --- | --- |
+| `0x0601_0400` | **CBUS controller** (driver `hw_cbus.c` at `0x0129BD90`): `+0x20` bit count \| `0xE0`, `+0x22` command = device<<5 \| register, `0x200` write / `0x100` read, bit 10 = transfer finished; `+0x24`/`+0x26` data high/low; `+0x30` clock | bit 10 always set; writes kept per (device, register); reads return them. 19 transfers to device 1 (UEM): reads of reg 0, 0x1A, 0x1F, then writes 0x09-0x1B |
+| `0x0601_0000` `+0x24`, bit 9 of `+0x00` | lock used around CBUS transfers (`0x0129C41C`) | plain register |
+| `0x0601_0100` | **timer**, `+0x12` 16-bit down-counter, `+0x14` compare; used by the delay calibration (`0x0129C7B8`) that sets the delay scale at RAM `0x25BC4` | shortcut: counter drops 256 per read, starting at 0 → scale 32 |
+| `0x0600_8000`, `0x0600_9000` | **clock/PLL** blocks: write a control word, wait for bit 0 (routine in RAM at `0x0750`) | bit 0 always set |
+| `0x0400_0000 + ch<<16` | **debug trace port** (printf) | text printed in the report |
+| `0x0510_0000` | register window; `0x05100002` bit 0 set via read-modify-write (DSP interface?) | plain registers |
+| `0x0700_0000` | RAM (8 KB cleared at start-up) | 1 MB RAM |
+| `0x0070_0000`-`0x007F_FFFF` | RAM; flash header copied to `0x007FFF00` | 1 MB RAM |
+| `0x0900_0000` | raw flash alias (`0x01000000 + 0x08000000`), read at `0x09EB0000` and `0x0900003A` | scrambled flat image; unknown bytes `0xFF` |
+| `0x0084_0000` | **secured ROM** functions called from the firmware (code not in any file) | stand-ins, see below |
+
+ROM functions seen (Thumb entries; all calls listed in the probe report):
+
+- `0x840000(dst, src, len)`: copy (called with 40 bytes of the raw header at `0x0900003A`). Stand-in: copy.
+- `0x84000E(data, len, buf, 0x20)`: in-place block decryption with the chip's own key: the "Claudia"
+  SAFER K-64 block (g3gg0). Stand-in: nothing; the caller (`0x01353B28`) ignores the result.
+- `0x840016(0x01550000, 0x02000000, 0x02600000, 0x02800000)`, `0x840014(0x0900006C, …)`,
+  `0x84001C(…, 0xA, 0x25A5C, 0x100)`: unknown; return values unused so far. Stand-in: return 0.
+
+Boot log on the trace port: `Reset, ctsi.CTSIARR, uem.UEMStatusR` → `HW init done, entering main().` →
+`CALL TIMER#6` → `*** assertion failed: hw_call_timer.c, 288, "0"` → `hw_reset_generate`.
+
+Next blocker: the **call timer** (the OS tick) and interrupts. The probe has no interrupt controller or
+time-based timers yet. That is the next step: find the call timer registers from `hw_call_timer.c`, add
+a cycle-based timer and IRQ delivery to the ARM exception vectors (`0x18` IRQ, `0x1C` FIQ).

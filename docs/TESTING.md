@@ -155,6 +155,7 @@ PASS does not prove the picture is right, so look at new games in the app too.
 | 2026-12-27 | Windows 11, Python 3 | nokia-recomp dct4decrypt.py (MIT) | 3100 | `rh19__06.110` (key 0x9218), `.11a` (key 0x19ED) | Pass: self-test; output has `Nokia3100`, `V 06.11`, MIDP-1.0 strings and ARM reset code |
 | 2026-12-27 | Windows 11, Rust stable | nokia-series40-emulator `28c494b` (c3emu) | — | `cargo build --release -p c3emu`, run with no firmware | Pass: builds with 4 warnings; prints its usage. No phone tested (no BB5 firmware) |
 | 2026-12-27 | Windows 11, Python 3 + Unicorn 2.1.4 | tools/dct4_probe.py | 3100 | descrambled `rh19__06.110` | Pass (probe): self-test passes; firmware runs reset code and C start-up, 102 register accesses, stops at "CBUS Busy!" assertion then `hw_reset_generate` |
+| 2026-12-27 | Windows 11, Python 3 + Unicorn 2.1.4 | tools/dct4_probe.py with CBUS, clock, timer, ROM stand-ins | 3100 | descrambled `rh19__06.110` + raw alias | Progress: "HW init done, entering main()", OS starts, stops at `hw_call_timer.c` 288 assertion after about 1.5 billion instructions |
 
 ## Manual results
 
