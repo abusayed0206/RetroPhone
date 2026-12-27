@@ -421,3 +421,32 @@ task logs `TRA_MTC_PNS_DEV_TIMEOUT` and picks action `0xA1` (reset) when a PhoNe
 answered: the **Lead3 DSP**, which we do not emulate. ngfxe answers it either by running the DSP's own code
 (LLE, `ngfxe-cpu-c55x`) or with an HLE stand-in at the MDI mailbox (`ngfxe-dsp-hle-mdi`, about 11,300 lines:
 GSM layer 1, sleep-clock calibration, tones, MIDI, speech).
+
+## Decision: the 2600c-2 runs on ngfxe (user, 2026-12-27)
+
+Our own engine (`crates/nokia-dct4`) stays as the quick research tool; the phone itself is brought up on ngfxe
+(`resources/tools/ngfxe`, MPL-2.0), which already emulates the DSP, sound, network, keys and Java on UPP phones.
+
+**Building ngfxe here.** `git submodule update --init --depth 1` (the `modules/ngfxe-assets` submodule), then
+`CARGO_PROFILE_RELEASE_LTO=thin CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 cargo build --release -p ngfxe-cli`
+(about 7 min). The default profile (fat LTO, one codegen unit) runs out of memory linking `ngfxe.exe` on this PC.
+
+**Proof on a phone ngfxe supports.** `ngfxe factory build --installer RM-37_DP_ver_7_0_mcusw_04_20.exe` built the
+6610i image in 15.6 s, byte-identical to ngfxe's tested image (`rm37-0420-bare`, die `66e13c39…`), into
+`%LOCALAPPDATA%\ngfxe\dies\rm37-0420-bare\r3\final.nor`. `ngfxe run --flash <it> --steps 1.5G --screenshot`
+reaches the standby screen: `docs/screenshots/ngfxe-6610i-idle.png`.
+
+**The 2600c-2 on ngfxe today.** `ngfxe identify flash.plain` reads it (RM-340 V 07.60, 10-04-09, entry 0x01080000),
+and ngfxe's catalog already has `dct4/2600-classic-rm340`. `ngfxe run` refuses it: no board for RM-340.
+`cargo xtask new-product RM-340 --dry-run` names what is missing. Every item is data in ngfxe's own structure
+(`docs/guide/adding-a-phone.md`):
+
+1. **UPP8M v6.11**: a `SiliconRev` in `ngfxe-parts/src/upp.rs`, a row in `ngfxe-node-upp/src/capabilities.rs`
+   `REVISIONS`, and the family's `CAPABILITIES.silicon`. Our engine supplies the facts: flash CS0 0x01000000,
+   raw view +0x08000000, entry rule (B at 0x01000100), the TESTIF lines (self-tests passed with UPP8M's table).
+2. **UEMCLite v3.0**: a companion part naming a model by key. The self-tests passed with `SELFTEST_LOOPS_UEMK`,
+   so it is a candidate for `ModelKey("uemk-edge")` (to be checked against UEMCLite's own register use).
+3. **The SUEZ serial panel**: 128x160 RGB565, commands at 0x0601041A, data at 0x0601041C (see P12 above).
+   ngfxe has no SUEZ panel; its five phones have parallel 128x128 panels.
+4. **The Intel 0089:8981 flash**: ngfxe has no part for it yet.
+5. The board itself (`products/rm340/`): keys, battery, bands, and the DSP rule (`All(Lle)`, the DSP's own code).
