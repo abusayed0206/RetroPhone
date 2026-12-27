@@ -168,6 +168,7 @@ PASS does not prove the picture is right, so look at new games in the app too.
 | 2026-12-27 | Windows 11, Rust release | nokia-dct4 + loop-test wiring + call timer (7 unit tests) | 2600c-2 RM-340 v07.60 | `dct4-run --max 3e9` | Pass for self-tests (`MTC_NORMAL`); start-up to `mtc_idle_loop()`; then reset: DSP not answering (`TRA_MTC_PNS_DEV_TIMEOUT`) |
 | 2026-12-27 | Windows 11, ngfxe 0.4.2 CLI (thin LTO) | ngfxe factory + run | 6610i RM-37 04.20 (RM-37_DP_ver_7_0) | `factory build`, `run --steps 1.5G --screenshot` | Pass: image byte-identical to ngfxe's tested die; standby screen (Menu / Contacts) |
 | 2026-12-27 | Windows 11, ngfxe 0.4.2 CLI | ngfxe identify + run | 2600c-2 RM-340 07.60 (flash.plain) | `identify`, `run` | identify pass; run refused: no RM-340 board (missing UPP8M v6.11, UEMCLite, SUEZ panel, 8981 flash) |
+| 2026-12-27 | Windows 11, ngfxe `retrophone-2600c2` `0aaf6a9` | ngfxe tests + `xtask new-product --dry-run` | 2600c-2 RM-340 | P13a: UPP8M v6.11 die | Pass: `ngfxe-node-upp` capabilities, `ngfxe-assembly` capabilities (3), `ngfxe-parts` clippy; dry run now accepts the die, names only UEMCLite v3.0. No run yet (no board) |
 
 ## Manual results
 

@@ -13,8 +13,10 @@ Open work only, most important first in each group. Remove an item when it is do
   also needs CTSI CC1 bit 11); the boot ROM calls are stand-ins (the RNG is splitmix64); no DSP, so start-up
   resets after `mtc_idle_loop()` (`TRA_MTC_PNS_DEV_TIMEOUT`).
 - P6c (ROM decrypt retry loop, 200k calls) is open in the Python probe only; the Rust engine gets past it.
-- ngfxe's changes for the 2600c-2 live only in its local clone (branch `retrophone-2600c2`). Keep them as
-  patches in our repo too (`git format-patch`) or upstream them, so they survive a new clone.
+- ngfxe's changes for the 2600c-2 are kept as patches in `patches/ngfxe/` (apply with `git am` on ngfxe `e9b41ea`).
+  Upstream them once the phone runs.
+- UPP8M v6.11 facts still borrowed from v3.5 (ngfxe `upp.rs`): the raw flash alias `0x09000000`, the DSP DMA local
+  map, the process; the RAM is 1 MiB though the manual says 4.5 Mbit; the asic id is one of five. Check each in P13h.
 
 ## Engine and formats
 

@@ -44,6 +44,9 @@ State on 2026-12-27:
 
 Rules for ngfxe work:
 
+- After each ngfxe commit, refresh the patch copy in our repo:
+  `git format-patch main -o D:/RetroPhone/patches/ngfxe` (from the ngfxe clone), then commit it here.
+
 - Changes to ngfxe go on a branch `retrophone-2600c2` in its clone, committed there after each step (our repo
   does not track that folder). Record each step in our docs and commit those too.
 - Follow ngfxe's own guide, `resources/tools/ngfxe/docs/guide/adding-a-phone.md`: a phone is data (parts in
@@ -65,9 +68,9 @@ Rules for ngfxe work:
 
 ## Next steps
 
-1. **P13a** in [docs/ROADMAP.md](docs/ROADMAP.md): in `resources/tools/ngfxe`, `git switch -c retrophone-2600c2`,
-   then add the `UPP8M_V6_11` `SiliconRev`. The roadmap row lists the files and the facts to use.
-2. Then P13b-P13j in order. Stop for the user to test after P13h (first 2600c-2 screen on ngfxe) and P13j.
+1. **P13b** in [docs/ROADMAP.md](docs/ROADMAP.md): the UEMCLite v3.0 companion part, on branch `retrophone-2600c2`
+   in `resources/tools/ngfxe` (P13a, the UPP8M v6.11 die, is done there: commit `0aaf6a9`).
+2. Then P13c-P13j in order. Stop for the user to test after P13h (first 2600c-2 screen on ngfxe) and P13j.
 
 ## What the user decided
 

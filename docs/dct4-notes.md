@@ -450,3 +450,14 @@ and ngfxe's catalog already has `dct4/2600-classic-rm340`. `ngfxe run` refuses i
    ngfxe has no SUEZ panel; its five phones have parallel 128x128 panels.
 4. **The Intel 0089:8981 flash**: ngfxe has no part for it yet.
 5. The board itself (`products/rm340/`): keys, battery, bands, and the DSP rule (`All(Lle)`, the DSP's own code).
+
+## P13a: the UPP8M v6.11 die in ngfxe (2026-12-27)
+
+Read on the 07.60 build (`flash.plain`, disassembled with `arm-none-eabi-objdump -M force-thumb`):
+
+- The container `rm340__07.60.mcusw` has a 0xD4 token at file offset `0x75`: ASIC ids **3160 3161 3162 3164 3166**.
+- `DSP_UPPIdR` (`0x0600B000`) readers: `0x011F55E6` (hw_mdi's family gate: `id & 0x0FF0` in {0x030, 0x040, 0x120,
+  0x130, 0x140, 0x160}, else fault `0x0148534C`) and `0x010803E6` (equals `0x2140`? picks `0xC00`, else `0x800`).
+  All five ids pass the gate; the model uses `0x3161`.
+- hw_mdi's DSP bank table at `0x01860E64` is v3's, row for row.
+- ngfxe branch `retrophone-2600c2` commit `0aaf6a9`; patch in `patches/ngfxe/`.

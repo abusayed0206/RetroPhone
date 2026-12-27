@@ -1,0 +1,185 @@
+From 0aaf6a93a6dbd8edcee25dfadffbe67b90df5cbb Mon Sep 17 00:00:00 2001
+From: "MD. ABU SAYED" <hello@sayed.page>
+Date: Sun, 27 Dec 2026 16:36:05 +0100
+Subject: [PATCH] parts: UPP8M v6.11 die (the 2600 classic's), read on RM-340
+ 07.60
+
+---
+ .../nodes/ngfxe-node-upp/src/capabilities.rs  |  10 +-
+ .../libs/phones/ngfxe-parts/src/upp.rs        | 105 +++++++++++++++++-
+ .../libs/phones/ngfxe-products-upp/src/lib.rs |   4 +-
+ 3 files changed, 114 insertions(+), 5 deletions(-)
+
+diff --git a/src/emulator/libs/nodes/ngfxe-node-upp/src/capabilities.rs b/src/emulator/libs/nodes/ngfxe-node-upp/src/capabilities.rs
+index 7fca4a3..1fbc96f 100644
+--- a/src/emulator/libs/nodes/ngfxe-node-upp/src/capabilities.rs
++++ b/src/emulator/libs/nodes/ngfxe-node-upp/src/capabilities.rs
+@@ -3,7 +3,7 @@
+ //! What this node crate models, as tables. The `upp` family declares the same as its `Capabilities`
+ //! (`ngfxe-products-upp`), which the catalogue judges every board against; `ngfxe-assembly`'s `tests/capabilities.rs`
+ //! holds the two equal. [`board::board_facts`](crate::board::board_facts) refuses a die of the line without a revision
+-//! row (a UPP2M, a UPP8M v6, a UPPCosto).
++//! row (a UPP2M, a UPPCosto).
+ 
+ use alloc::vec::Vec;
+ 
+@@ -16,7 +16,13 @@
+ 
+ /// The dies the node's blocks were built and checked against, by `SiliconRev` id. `upp8m-v3.5-pbga173` (the 3220's) is
+ /// v3.5's die in its 173-ball package.
+-pub const REVISIONS: &[&str] = &["upp8m-v3.01b2", "upp8m-v3.5", "upp8m-v2.2", "upp8m-v3.5-pbga173"];
++pub const REVISIONS: &[&str] = &[
++    "upp8m-v3.01b2",
++    "upp8m-v3.5",
++    "upp8m-v2.2",
++    "upp8m-v3.5-pbga173",
++    "upp8m-v6.11",
++];
+ 
+ /// The MCU core: `ngfxe-cpu-arm`'s ARM7TDMI, big-endian.
+ pub const CORES: &[(CoreKind, Endian)] = &[(CoreKind::Arm7tdmi, Endian::Be32)];
+diff --git a/src/emulator/libs/phones/ngfxe-parts/src/upp.rs b/src/emulator/libs/phones/ngfxe-parts/src/upp.rs
+index 3e00cd2..5117232 100644
+--- a/src/emulator/libs/phones/ngfxe-parts/src/upp.rs
++++ b/src/emulator/libs/phones/ngfxe-parts/src/upp.rs
+@@ -1,7 +1,7 @@
+ // SPDX-License-Identifier: MPL-2.0
+ 
+ //! UPP8M silicon revisions (L4), by die marking, with their core, DSP and self-test facts: v3.01B2, v3.5 (in the
+-//! 144-ball and the 173-ball package) and v2.2.
++//! 144-ball and the 173-ball package), v2.2 and v6.11.
+ //!
+ //! The literals name no handset; a board picks one by reference. Facts equal on every die are still written per die:
+ //! each is measured per die, with its own evidence, and is not a rule of the family.
+@@ -557,3 +557,106 @@ const fn line(line: u8, genio: u8, upp_in: bool, pin: &'static str) -> TestifLin
+         testif_lines: Fact::Known(&TESTIF_LINES_UPP8M, TESTIF_EV),
+     }),
+ };
++
++/// The DSP of the v6.11 die: v3's Lead3, its bank table read again on the one v6.11 build read (RM-340 07.60).
++const LEAD3_V6_11: DspFacts = DspFacts {
++    id: UPP8M_DSP_ID,
++    kind: LEAD3_KIND,
++    revision: Fact::Unknown("the Lead3 revision's mapping to a C55x core revision is not known (prior:work)"),
++    role: Fact::d(UPP8M_DSP_ROLE, UPP8M_DSP_ROLE_EV),
++    interface: Fact::d(
++        DspInterface::Mdi,
++        "the RM-340 07.60 build keeps hw_mdi's family gate on DSP_UPPIdR (0x011F55E6) and its bank table (0x01860E64) \
++         [C]; the MDI taken from the v3 dies' DSP code [D]",
++    ),
++    accelerators: UPP8M_DSP_HWA,
++    program: Fact::d(UPP8M_DSP_PROGRAM, PROGRAM_EV),
++    rom: UPP8M_DSP_ROM,
++    pll: Fact::d(UPP8M_PLL, PLL_EV),
++    body: DspBody::Lead3Megacell(Lead3MegacellFacts {
++        internal_ram: LEAD3_RAM,
++        local_map: Fact::s(
++            DmaLocalMap::AroundApi,
++            "the v3 dies' map, borrowed: the RM-340 07.60 build's DSP DMA driver is not read",
++        ),
++        banks: Fact::Known(
++            &UPP8M_BANKS,
++            Ev::c(
++                "hw_mdi's bank table in the RM-340 07.60 build at flash 0x01860E64: rows of MCU window, DSP address, \
++                 mask for banks 0-8, 0 and 1 empty, equal to 04.08's row for row [C]; sizes to the next bank in the \
++                 DSP's space [D]",
++            ),
++        ),
++        bank_moves: Fact::Known(&UPP8M_BANK_MOVES, Ev::d(BANK_MOVES_EV)),
++        api_ram: Fact::Known(&UPP8M_API_RAM, Ev::d(API_RAM_EV)),
++        rhea: Fact::d(UPP8M_RHEA, RHEA_EV),
++        flash: Fact::d(UPP8M_FLASH, FLASH_EV),
++    }),
++};
++
++/// UPP8M v6.11 ("new security mode"), the 2600 classic's die. Its facts are read on the RM-340 07.60 build and its
++/// service manual; what neither shows is borrowed from v3.5 and says so.
++pub static UPP8M_V6_11: SiliconRev = SiliconRev {
++    id: "upp8m-v6.11",
++    title: "UPP8M v6.11 (C035)",
++    soc: SocKind::Upp,
++    marking: Fact::Unknown("no parts list read names the v6.11 marking"),
++    nokia_code: Fact::Candidates {
++        values: &[
++            (4_377_463, Ev::u("hardware.yaml upp8m-v6: 4377228 and 4377463 for v6.4 and v6.11, which is which unread")),
++            (4_377_228, Ev::u("hardware.yaml upp8m-v6 (the other of the two codes)")),
++        ],
++        chosen: 0,
++    },
++    process: Fact::s("C035", "v3.5's process, borrowed: no document read gives v6.11's"),
++    package: Fact::Unknown("the RM-340 parts list is not read"),
++    // the service manual p.150: "UPP8Mv6.11 includes ARM7TDMI rev4 16/32-bit RISC MCU core"
++    cores: &[ARM7TDMI_BE32],
++    dsps: &[LEAD3_V6_11],
++    facts: SocFacts::Upp(UppRevFacts {
++        // The RM-340 07.60 container's 0xD4 token lists 3160 3161 3162 3164 3166. The firmware's two DSP_UPPIdR
++        // readers: hw_mdi's family gate (0x011F55E6: id & 0x0FF0 in {0x030, 0x040, 0x120, 0x130, 0x140, 0x160})
++        // passes them all; 0x010803E6 compares with 0x2140 only to pick a value. Nothing read tells them apart.
++        asic_id: Fact::Candidates {
++            values: &[
++                (0x3161, Ev::s("RM-340 07.60 0xD4 list; passes the 0x011F55E6 gate (v3.5's minor 1, by analogy)")),
++                (0x3160, Ev::d("RM-340 07.60 0xD4 list; passes the gate")),
++                (0x3162, Ev::d("RM-340 07.60 0xD4 list; passes the gate")),
++                (0x3164, Ev::d("RM-340 07.60 0xD4 list; passes the gate")),
++                (0x3166, Ev::d("RM-340 07.60 0xD4 list; passes the gate")),
++            ],
++            chosen: 0,
++        },
++        pdram: Fact::d(
++            PDRAM_1MIB,
++            "the RM-340 07.60 build runs its start-up and power-up self-tests to mtc_idle_loop() in 1 MiB at 0 \
++             (RetroPhone's nokia-dct4 engine) [C:run]; the service manual p.150 says \"4.5 MBit internal RAM\", \
++             which would end at 0x90000 [U: how it splits]",
++        ),
++        dsp_window: DSP_WINDOW,
++        flash_cs0: Fact::c(
++            0x0100_0000,
++            "ngfxe identify on the RM-340 07.60 image (entry 0x01080000 through flash 0x01000100)",
++        ),
++        flash_raw_alias: Fact::s(
++            0x0900_0000,
++            "v3.5's raw alias, borrowed; the RM-340 07.60 build's use of it is not read",
++        ),
++        entry: Fact::c(
++            EntryRule {
++                branch_at: 0x0100_0100,
++                pc_at_branch: 0x0100_0108,
++            },
++            "ngfxe identify on the RM-340 07.60 image: 0xEA01FFBE at 0x01000100 branches to 0x01080000",
++        ),
++        genio_pins: GENIO_PINS,
++        genio_float_level: GENIO_FLOAT_HIGH,
++        testif_lines: Fact::Known(
++            &TESTIF_LINES_UPP8M,
++            Ev::d(
++                "the RM-340 07.60 build's power-up loop tests pass with this table in RetroPhone's nokia-dct4 \
++                 engine (start-up reason MTC_NORMAL) [C:run]; the pairing [D] and lines 12-14's order [S] as on v3",
++            ),
++        ),
++    }),
++};
+diff --git a/src/emulator/libs/phones/ngfxe-products-upp/src/lib.rs b/src/emulator/libs/phones/ngfxe-products-upp/src/lib.rs
+index 9ab4997..892fadd 100644
+--- a/src/emulator/libs/phones/ngfxe-products-upp/src/lib.rs
++++ b/src/emulator/libs/phones/ngfxe-products-upp/src/lib.rs
+@@ -71,7 +71,7 @@ pub mod products {
+ };
+ 
+ /// What the `upp` family's crates model (the assembly's feature `upp`): the node crate `ngfxe-node-upp` (the
+-/// assembly's `node-upp`) with the UPP line and the four UPP8M dies it has a revision row for (v3.5 in two packages);
++/// assembly's `node-upp`) with the UPP line and the five UPP8M dies it has a revision row for (v3.5 in two packages);
+ /// `ngfxe-cpu-arm`'s ARM7TDMI; `ngfxe-ip-lead3`'s Lead3 megacell around `ngfxe-cpu-c55x`'s Lead3 phase 2+; the
+ /// stand-in `ngfxe-dsp-hle-mdi` in the MDI slot; `ngfxe-pmic-uem` for the UEM lineage; the companion, panel, camera
+ /// accelerator and RF die models the node's builder knows; Helgo's three bands (900 for both GSM 900s); the DCT-4 lay
+@@ -79,7 +79,7 @@ pub mod products {
+ /// assembly's test holds the node crate's tables to it.
+ pub const CAPABILITIES: Capabilities = Capabilities {
+     socs: &[SocKind::Upp],
+-    silicon: &["upp8m-v3.01b2", "upp8m-v3.5", "upp8m-v2.2", "upp8m-v3.5-pbga173"],
++    silicon: &["upp8m-v3.01b2", "upp8m-v3.5", "upp8m-v2.2", "upp8m-v3.5-pbga173", "upp8m-v6.11"],
+     cores: &[(CoreKind::Arm7tdmi, Endian::Be32)],
+     megacells: &[MegacellKind::Lead3],
+     dsps: &[DspKind::Lead3],
+-- 
+2.56.0.windows.2
+
