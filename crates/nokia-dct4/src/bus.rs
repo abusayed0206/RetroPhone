@@ -376,8 +376,8 @@ impl Bus {
 
     /// Group registers of the interrupt controller, by offset.
     fn ctsi_read(&self, off: u32) -> Option<u16> {
-        for g in 0..7 {
-            if off == IIDR[g] {
+        for (g, &iidr) in IIDR.iter().enumerate() {
+            if off == iidr {
                 return Some(self.irq_pending[g] | if g == 2 { SWINT } else { 0 });
             }
             if off == 0x08 + 4 * g as u32 {
@@ -391,8 +391,8 @@ impl Bus {
     }
 
     fn ctsi_write(&mut self, off: u32, v: u16) {
-        for g in 0..7 {
-            if off == IIDR[g] {
+        for (g, &iidr) in IIDR.iter().enumerate() {
+            if off == iidr {
                 self.irq_pending[g] &= !v;
             } else if off == 0x08 + 4 * g as u32 {
                 self.irq_masked[g] |= v;
