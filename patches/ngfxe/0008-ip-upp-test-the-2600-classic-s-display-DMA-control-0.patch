@@ -1,7 +1,7 @@
 From d63560a468bcb5c7ded91f120004bd2a1a1de7a8 Mon Sep 17 00:00:00 2001
 From: "MD. ABU SAYED" <hello@sayed.page>
 Date: Sun, 27 Dec 2026 17:44:15 +0100
-Subject: [PATCH 8/8] ip-upp: test the 2600 classic's display DMA (control
+Subject: [PATCH 08/10] ip-upp: test the 2600 classic's display DMA (control
  0x259, prime byte, size = units)
 
 ---

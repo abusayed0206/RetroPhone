@@ -1,0 +1,279 @@
+From d3358528e6b2a738246b2d080e234bfa0c85d01b Mon Sep 17 00:00:00 2001
+From: "MD. ABU SAYED" <hello@sayed.page>
+Date: Sun, 27 Dec 2026 18:44:28 +0100
+Subject: [PATCH 10/10] 2600c-2 bring-up: split unaligned NOR windows, PSRAM at
+ 0x03000000, v6 CTSI extension store (last two not run-tested)
+
+---
+ .../hardware/ngfxe-part-mem/src/nor/attach.rs | 101 ++++++++++++------
+ .../nodes/ngfxe-node-upp/src/build/models.rs  |   6 ++
+ .../nodes/ngfxe-node-upp/src/build/view.rs    |   4 +
+ .../libs/nodes/ngfxe-node-upp/src/fabric.rs   |   3 +
+ .../libs/nodes/ngfxe-node-upp/src/lle/rhea.rs |   4 +
+ .../src/products/rm340/machine-digests.tsv    |   2 +-
+ .../src/products/rm340/mod.rs                 |   4 +-
+ 7 files changed, 89 insertions(+), 35 deletions(-)
+
+diff --git a/src/emulator/libs/hardware/ngfxe-part-mem/src/nor/attach.rs b/src/emulator/libs/hardware/ngfxe-part-mem/src/nor/attach.rs
+index 92f65851..201ed9ea 100644
+--- a/src/emulator/libs/hardware/ngfxe-part-mem/src/nor/attach.rs
++++ b/src/emulator/libs/hardware/ngfxe-part-mem/src/nor/attach.rs
+@@ -115,6 +115,11 @@ pub struct NorAttach {
+     pub(super) region: Option<RegionId>,
+     /// The raw alias's region (wiring).
+     pub(super) alias: Option<RegionId>,
++    /// The window's part past its largest executable piece, when the window is not one (wiring): a 32 MiB die at
++    /// `0x01000000` is executable over its first 16 MiB and a data window above.
++    pub(super) region_hi: Option<RegionId>,
++    /// The same for the raw alias (wiring).
++    pub(super) alias_hi: Option<RegionId>,
+     /// The flash region's kind as this attach last set it (derived: re-derived on a load).
+     pub(super) kind_region: RegionKind,
+     /// The alias's kind as this attach last set it (derived).
+@@ -195,6 +200,8 @@ pub fn new(
+             view: ViewId(0),
+             region: None,
+             alias: None,
++            region_hi: None,
++            alias_hi: None,
+             kind_region: kind::MMIO,
+             kind_alias: kind::MMIO,
+             fast_reads: false,
+@@ -235,24 +242,33 @@ pub fn attach<D, O, B>(bus: &mut Bus<'_, D, O, B>, get: impl Fn(&mut D) -> &mut
+         B: ByteOrder,
+     {
+         let view_id = bus.views[bus.view].id();
+-        let (flash, alias) = {
++        let (flash, flash_hi, alias, alias_hi) = {
+             let a = get(bus.devs);
+             a.view = view_id;
+-            let flash = a.region_desc(a.cfg.base, a.cfg.region_name.unwrap_or("flash"));
+-            let alias = (a.cfg.alias_base != 0)
+-                .then(|| a.region_desc(a.cfg.alias_base, a.cfg.alias_name.unwrap_or("flash-alias")));
+-            (flash, alias)
++            let (flash, flash_hi) = a.region_descs(a.cfg.base, a.cfg.region_name.unwrap_or("flash"), "flash-hi");
++            let (alias, alias_hi) = if a.cfg.alias_base != 0 {
++                let (al, hi) = a.region_descs(a.cfg.alias_base, a.cfg.alias_name.unwrap_or("flash-alias"), "flash-alias-hi");
++                (Some(al), hi)
++            } else {
++                (None, None)
++            };
++            (flash, flash_hi, alias, alias_hi)
+         };
+-        let ri = bus.views[bus.view]
+-            .add(flash, bus.stores)
+-            .map_err(|e| NorError::Space(e.code()))?;
+-        get(bus.devs).region = Some(RegionId(ri));
+-        if let Some(al) = alias {
+-            let ai = bus.views[bus.view]
+-                .add(al, bus.stores)
+-                .map_err(|e| NorError::Space(e.code()))?;
+-            get(bus.devs).alias = Some(RegionId(ai));
+-        }
++        let mut add = |r: Region| {
++            bus.views[bus.view]
++                .add(r, bus.stores)
++                .map(RegionId)
++                .map_err(|e| NorError::Space(e.code()))
++        };
++        let ri = add(flash)?;
++        let hi = flash_hi.map(&mut add).transpose()?;
++        let ai = alias.map(&mut add).transpose()?;
++        let ahi = alias_hi.map(&mut add).transpose()?;
++        let a = get(bus.devs);
++        a.region = Some(ri);
++        a.region_hi = hi;
++        a.alias = ai;
++        a.alias_hi = ahi;
+ 
+         NorAttach::probe_write_dispatch(bus, &get);
+ 
+@@ -328,6 +344,27 @@ fn probe_write_dispatch<D, O, B>(bus: &mut Bus<'_, D, O, B>, get: &impl Fn(&mut
+     /// The region this attach registers at `base`: MMIO to begin with (right on every core before the probe), backed by
+     /// the die, dispatching to this device, with the asynchronous wait states. Never writable: a write reaching the
+     /// backing would be a routing bug, and the fault shows it.
++    /// The window at `base` as one region, or, when it is executable and not a power of two aligned to its base, its
++    /// largest such piece and a data region for the rest, on the same store.
++    fn region_descs(&self, base: u32, name: &'static str, hi_name: &'static str) -> (Region, Option<Region>) {
++        let size = self.cfg.size;
++        let align = if base == 0 { u32::MAX } else { base & base.wrapping_neg() };
++        let fits = size.min(align);
++        let lo = if fits == 0 { 0 } else { 1u32 << (31 - fits.leading_zeros()) };
++        if !self.cfg.exec_ok || lo == size || lo == 0 {
++            return (self.region_desc(base, name), None);
++        }
++        let mut first = self.region_desc(base, name);
++        first.size = lo;
++        let mut rest = self.region_desc(base + lo, hi_name);
++        rest.size = size - lo;
++        rest.exec_ok = false;
++        if let Some(b) = rest.backing.as_mut() {
++            b.offset = lo;
++        }
++        (first, Some(rest))
++    }
++
+     fn region_desc(&self, base: u32, name: &'static str) -> Region {
+         Region {
+             widths: if self.cfg.widths != 0 {
+@@ -414,7 +451,7 @@ pub const fn want_kind(&self) -> RegionKind {
+ 
+     fn install_ws(&mut self, burst: bool, fx: &mut Effects) {
+         let ws = if burst { self.cfg.ws_burst } else { self.cfg.ws_async };
+-        for r in [self.region, self.alias].into_iter().flatten() {
++        for r in [self.region, self.region_hi, self.alias, self.alias_hi].into_iter().flatten() {
+             fx.bus_change(BusChange::RegionWaitStates {
+                 view: self.view,
+                 region: r,
+@@ -429,26 +466,26 @@ fn install_ws(&mut self, burst: bool, fx: &mut Effects) {
+     /// follow the configuration register and never precede it.
+     fn sync(&mut self, fx: &mut Effects) {
+         let want = self.want_kind();
+-        if let Some(r) = self.region
+-            && self.kind_region != want
+-        {
++        if self.region.is_some() && self.kind_region != want {
+             self.kind_region = want;
+             self.n_kind_flips = self.n_kind_flips.wrapping_add(1);
+-            fx.bus_change(BusChange::RegionKind {
+-                view: self.view,
+-                region: r,
+-                kind: want,
+-            });
++            for r in [self.region, self.region_hi].into_iter().flatten() {
++                fx.bus_change(BusChange::RegionKind {
++                    view: self.view,
++                    region: r,
++                    kind: want,
++                });
++            }
+         }
+-        if let Some(r) = self.alias
+-            && self.kind_alias != want
+-        {
++        if self.alias.is_some() && self.kind_alias != want {
+             self.kind_alias = want;
+-            fx.bus_change(BusChange::RegionKind {
+-                view: self.view,
+-                region: r,
+-                kind: want,
+-            });
++            for r in [self.alias, self.alias_hi].into_iter().flatten() {
++                fx.bus_change(BusChange::RegionKind {
++                    view: self.view,
++                    region: r,
++                    kind: want,
++                });
++            }
+         }
+         let burst = self.nor.burst_configured || self.cfg.burst_at_reset;
+         if burst != self.burst_ws_installed {
+diff --git a/src/emulator/libs/nodes/ngfxe-node-upp/src/build/models.rs b/src/emulator/libs/nodes/ngfxe-node-upp/src/build/models.rs
+index f634a74c..8c9bc694 100644
+--- a/src/emulator/libs/nodes/ngfxe-node-upp/src/build/models.rs
++++ b/src/emulator/libs/nodes/ngfxe-node-upp/src/build/models.rs
+@@ -15,6 +15,9 @@
+ const MCU_ARENA: usize = 1;
+ 
+ /// The stores, the models and the fabric, with the fold points and the UEM's power-on reset.
++
++/// UPP8M v6's CTSI past the UPP's window: up to TIKU's `0x18E` (RM-340 07.60 writes `0x06010132` at `0x01089F04`).
++pub(crate) const CTSI_V6_EXT_BYTES: u32 = 0x18E - ngfxe_ip_upp::ctsi::SIZE;
+ pub(super) fn fabric(
+     bf: &BoardFacts,
+     o: &UppOptions,
+@@ -42,6 +45,8 @@ pub(super) fn fabric(
+         rom.set_status(status);
+     }
+     let rom_store = stores.add("bootrom", Box::from(&rom.image()[..]));
++    // shortcut: v6's extra CTSI registers are a plain store; model them as TIKU's part does when a build needs more
++    let ctsi_ext = (bf.silicon_id == "upp8m-v6.11").then(|| stores.add_zeroed("ctsi-v6-ext", CTSI_V6_EXT_BYTES as usize));
+     // one arena for the MCU's memories, owned by the NOR: the translator's soft TLB reaches each as an offset from one
+     // base, and each store still saves on its own. PDRAM and the optional SRAM are zeroed, so nothing is copied (the
+     // NOR's image comes at its attach). It spans the translator's span at least, which a small NOR's layout would not
+@@ -58,6 +63,7 @@ pub(super) fn fabric(
+         w70,
+         nor: nor_store,
+         rom: rom_store,
++        ctsi_ext,
+     };
+     let d = models(bf, o, die, net, &mut cx, &mut stores, ids)?;
+     let mut brain = Brain::new(&wiring::brain());
+diff --git a/src/emulator/libs/nodes/ngfxe-node-upp/src/build/view.rs b/src/emulator/libs/nodes/ngfxe-node-upp/src/build/view.rs
+index 464801e4..6e34e8e4 100644
+--- a/src/emulator/libs/nodes/ngfxe-node-upp/src/build/view.rs
++++ b/src/emulator/libs/nodes/ngfxe-node-upp/src/build/view.rs
+@@ -78,6 +78,10 @@ pub(super) fn map_view(fab: &mut Fab, bf: &BoardFacts, plan: Option<&Plan>) -> R
+         ram("w-05100000", 0x0510_0000, 0x1000, ids.w51, 0, false),
+         ram("w-07000000", 0x0700_0000, 0x2000, ids.w70, 0, false),
+     ]);
++    if let Some(store) = ids.ctsi_ext {
++        let base = ngfxe_ip_upp::ctsi::BASE + ngfxe_ip_upp::ctsi::SIZE;
++        regions.push(ram("ctsi-v6-ext", base, models::CTSI_V6_EXT_BYTES, store, 0, false));
++    }
+     for r in regions {
+         let name = r.name;
+         fab.view
+diff --git a/src/emulator/libs/nodes/ngfxe-node-upp/src/fabric.rs b/src/emulator/libs/nodes/ngfxe-node-upp/src/fabric.rs
+index fd5c9de7..1a28bc6b 100644
+--- a/src/emulator/libs/nodes/ngfxe-node-upp/src/fabric.rs
++++ b/src/emulator/libs/nodes/ngfxe-node-upp/src/fabric.rs
+@@ -94,6 +94,9 @@ pub struct StoreIds {
+     pub nor: ngfxe_emu_core::StoreId,
+     /// The boot ROM.
+     pub rom: ngfxe_emu_core::StoreId,
++    /// UPP8M v6's CTSI registers past the UPP's window (`0x0601012E`..`0x0601018E`), a store, on that die alone: made
++    /// last, so every other die's stores keep their numbers.
++    pub ctsi_ext: Option<ngfxe_emu_core::StoreId>,
+ }
+ 
+ impl StoreIds {
+diff --git a/src/emulator/libs/nodes/ngfxe-node-upp/src/lle/rhea.rs b/src/emulator/libs/nodes/ngfxe-node-upp/src/lle/rhea.rs
+index fbb66dc1..8a463ce7 100644
+--- a/src/emulator/libs/nodes/ngfxe-node-upp/src/lle/rhea.rs
++++ b/src/emulator/libs/nodes/ngfxe-node-upp/src/lle/rhea.rs
+@@ -209,6 +209,10 @@ pub fn of(mcu: &View, map: &RheaMap) -> Result<RheaBus, NodeRefusal> {
+             if e <= lo || b >= hi {
+                 continue;
+             }
++            // shortcut: UPP8M v6's extra CTSI rows are an MCU store, out of the DSP's reach; a DSP port there is unmapped
++            if r.name == "ctsi-v6-ext" {
++                continue;
++            }
+             let (Some(dev), true) = (r.dev, r.kind == kind::MMIO) else {
+                 return Err(NodeRefusal(format!("the RHEA bus: '{}' is not a device", r.name)));
+             };
+diff --git a/src/emulator/libs/phones/ngfxe-products-upp/src/products/rm340/machine-digests.tsv b/src/emulator/libs/phones/ngfxe-products-upp/src/products/rm340/machine-digests.tsv
+index 96145f27..b5465ead 100644
+--- a/src/emulator/libs/phones/ngfxe-products-upp/src/products/rm340/machine-digests.tsv
++++ b/src/emulator/libs/phones/ngfxe-products-upp/src/products/rm340/machine-digests.tsv
+@@ -1,4 +1,4 @@
+ # RM-340's boards' machine digests (ngfxe_catalogue::machine_digest; docs/formats/hash-folds.md#the-machine-digest),
+ # pinned beside them: `board<TAB>16 hex digits`. Written by `cargo xtask new-product RM-340 --pin`; a row moves only with
+ # a value that reaches the machine, named in its commit (`--pin --repin`).
+-rm340-r1	bb454110e4ac2a18
++rm340-r1	28cadc761e3233a4
+diff --git a/src/emulator/libs/phones/ngfxe-products-upp/src/products/rm340/mod.rs b/src/emulator/libs/phones/ngfxe-products-upp/src/products/rm340/mod.rs
+index 3149a421..dcdc2fcd 100644
+--- a/src/emulator/libs/phones/ngfxe-products-upp/src/products/rm340/mod.rs
++++ b/src/emulator/libs/phones/ngfxe-products-upp/src/products/rm340/mod.rs
+@@ -24,14 +24,14 @@
+ /// What a quick bring-up borrows: to be measured on a run.
+ const BORROWED: &str = "borrowed for the bring-up: to be measured on a run of 07.60";
+ 
+-/// D3000, the combo: NOR on chip select 0, PSRAM where RetroPhone's engine saw 07.60 use RAM.
++/// D3000, the combo: NOR on chip select 0, PSRAM on the external RAM window.
+ static COMBO: Part = Part {
+     refdes: Fact::c("D3000", SCHEMATIC),
+     fit: Fitment::One(PartRef::Mem(&nor::COMBO_RM340)),
+     attach: &[
+         Attach::Upp(UppPoint::FlashCs0),
+         Attach::Upp(UppPoint::ExtRam {
+-            base: Fact::d(0x0700_0000, "RetroPhone's nokia-dct4 engine: 07.60 runs its start-up with RAM there"),
++            base: Fact::s(0x0300_0000, "the 6610i's external RAM base, past the 32 MiB flash; 0x07000000 is the node's own window"),
+             window: Fact::d(0x0040_0000, "the combo's 32 Mbit PSRAM"),
+         }),
+     ],
+-- 
+2.56.0.windows.2
+

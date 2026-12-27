@@ -68,13 +68,21 @@ Rules for ngfxe work:
 
 ## Next steps
 
-1. **P13g** in [docs/ROADMAP.md](docs/ROADMAP.md): the RM-340 board (keys, battery, bands, DSP rule; P13f DMA done). Work is on branch
-   `retrophone-2600c2-up` on `defteame/main` in `resources/tools/ngfxe` (remote `defteame`): P13a die, P13b power chip
-   (upstream's `uemclite` model), P13c skeleton, P13d flash, P13e SUEZ panel. All tests pass there but two catalogue tests
-   that need RM-340's board (P13g). Then P13h-P13j.
-   Disk: D: is tight. Build ngfxe tests with `CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0` (no debug info);
-   our own `target/` and ngfxe's release build were deleted 2026-12-27 (rebuild `dct4-run` before using it).
-2. Before each step, check GitHub: `git fetch defteame`, ngfxe issue #36, and a search for the part (user, 2026-12-27). Stop for the user to test after P13h (first 2600c-2 screen on ngfxe) and P13j.
+State 2026-12-27 (session ended at the user's request; research stopped): branch `retrophone-2600c2-up` on
+`defteame/main` in `resources/tools/ngfxe`, 11 commits, copies in `patches/ngfxe/`. P13a-g are written: die, power chip
+(`uemclite`), skeleton, flash, SUEZ panel, DMA test, board `rm340-r1` (pinned). The board borrows its keypad (22-key
+set), UEMCLite setup, battery (BL-5C) and two GenIO lines [S].
+
+First runs (`ngfxe.exe run <flash.plain> --steps 100M`, the MCU image as a plain argument, not `--flash`):
+1. The firmware boots, traces, and reads the flash ID 0089:8981.
+2. At step 1,517,355 it took a data abort writing `0x06010132` (CTSI past the UPP's `0x12E`: TIKU's wider CTSI).
+3. Fixed by a v6-only store `ctsi-v6-ext` at `0x0601012E`. The run then refused to start ("the RHEA bus:
+   'ctsi-v6-ext' is not a device"); the last commit skips that store in `lle/rhea.rs`. **Not built or run since.**
+
+Next:
+1. Rebuild (`CARGO_PROFILE_RELEASE_LTO=thin CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 cargo build --release -p ngfxe-cli`,
+   about 8 min) and rerun 100M steps; fix the next stop. If the CTSI store is not enough, use TIKU's `TikuCtsi` part.
+2. Then 1.5G steps with `--screenshot` (P13h); stop for the user to test. Then P13i-j.
 
 ## What the user decided
 

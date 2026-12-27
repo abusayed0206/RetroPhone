@@ -22,6 +22,10 @@ Open work only, most important first in each group. Remove an item when it is do
   driver with the 1600's 7.02 if P13h stops in the power chip.
 - The 2600c-2's flash block map (uniform 128 KiB) and timings in ngfxe are borrowed. Read 07.60's PMM page table to
   measure the map, the way ngfxe did for the 6220.
+- ngfxe 2600c-2 shortcuts to replace: v6's CTSI rows `0x0601012E`-`0x0601018E` are a plain store (TIKU's `TikuCtsi`
+  part models them); the NOR window split (16 MiB code + data) only covers dies with code below 16 MiB; the board's
+  keypad, UEMCLite setup, battery and GenIO lines are borrowed; the flash die is Intel 8981, the schematic's Samsung
+  K5N5633ATM is not modelled.
 - ngfxe's SUEZ panel extends `Lcd` (`CmdSet::SerialWide`). Upstream's `Dcs16` model is the closer fit (16-bit windows,
   RAM its panel's size) but is fed by the parallel port; moving SUEZ onto it needs the UPP node to take either model.
   Worth it before offering the change upstream.

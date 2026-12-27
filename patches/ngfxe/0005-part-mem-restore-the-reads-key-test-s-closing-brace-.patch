@@ -1,8 +1,8 @@
 From 87cfbb23aac3c423fa9220a1bf94dbc86a6c3bc4 Mon Sep 17 00:00:00 2001
 From: "MD. ABU SAYED" <hello@sayed.page>
 Date: Sun, 27 Dec 2026 17:11:20 +0100
-Subject: [PATCH 5/8] part-mem: restore the reads-key test's closing brace lost
- in the re-apply
+Subject: [PATCH 05/10] part-mem: restore the reads-key test's closing brace
+ lost in the re-apply
 
 ---
  src/emulator/libs/hardware/ngfxe-part-mem/tests/nor_die.rs | 1 +

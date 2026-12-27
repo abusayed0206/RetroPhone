@@ -1,7 +1,7 @@
 From 707b0ffdfcda88efc7afe849e31d1c3556f1d755 Mon Sep 17 00:00:00 2001
 From: "MD. ABU SAYED" <hello@sayed.page>
 Date: Sun, 27 Dec 2026 17:10:38 +0100
-Subject: [PATCH 4/8] parts: restore NOR_4347287's closing brace lost in the
+Subject: [PATCH 04/10] parts: restore NOR_4347287's closing brace lost in the
  re-apply
 
 ---
