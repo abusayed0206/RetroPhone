@@ -129,7 +129,21 @@ file names, which looks like LZMA-compressed parts.
 
 | ID | Task | Needs | Done when | Status |
 | --- | --- | --- | --- | --- |
-| N1 | `.dpc` reader: a script in `tools/` that lists and extracts files from `archive.dpc` | — | extracts `rh19__06.110` and the PPMs from the RH-19 v9.00 installer | todo |
+| N1 | `.dpc` reader: a script in `tools/` that lists and extracts files from `archive.dpc` | — | extracts `rh19__06.110` and the PPMs from the RH-19 v9.00 installer | done 2026-12-27: `tools/dpc.py` (format in its header; `--self-test`) |
+### N1 result
+
+`python tools/dpc.py extract <archive.dpc> <out> 'rh19__06.*'` gave 149 files into
+`resources/firmware/DCT4_unpacked/RH-19_v9.00/` (git-ignored):
+
+- `rh19__06.110`: MCU image, 5,522,505 bytes.
+- `rh19__06.11a`…`.11w`: language packs (PPM), header text `V 06.11 / 17-05-05 / RH-19`.
+- `rh19__06.01d`: an older 6.01 pack.
+- `rh19__06.11.ucp_*`: 126 operator content images, some for the 3120.
+
+All start `A2 00 00 00 <u32 LE> 0E C8 ...`. That is not the DCT3 `0x0B` record format;
+N3 decodes it. The `.dpc` also holds about 1,190 operator settings files (`.pp`, `.mcs`, `.ws2`, …)
+that Phoenix writes to the phone; we skip them for now.
+
 | N2 | Unpack all 45 DCT4 installers with N1; write which phones and versions have an MCU image | N1 | table in this file | todo |
 | N3 | Read the 3100 MCU image: format (WinTesla records?), load address, entry point, Thumb/ARM | N1 | notes in `docs/dct4-notes.md` | todo |
 | N4 | `dct4-probe`: run the MCU image on the DCT3 engine's ARM core (`src/core/dct3_core.h` takes I/O hooks) and log every hardware register access until it stops | N3 | log of the first registers touched and where boot halts | todo |
