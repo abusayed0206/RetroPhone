@@ -1,0 +1,259 @@
+  write 0x06010004 size 2 value 0x80 pc 0x0108004e
+  write 0x06009000 size 2 value 0x111 pc 0x01080056
+  read  0x06009000 size 2 value 0x111 pc 0x0108005e
+  write 0x06100000 size 2 value 0x2800 pc 0x010899a0
+  write 0x0600c008 size 2 value 0x5 pc 0x010899ba
+  write 0x06010008 size 2 value 0xffff pc 0x010899ca
+  write 0x0601000c size 2 value 0xffff pc 0x010899cc
+  write 0x06010010 size 2 value 0xffff pc 0x010899ce
+  write 0x06010014 size 2 value 0xffff pc 0x010899d0
+  write 0x06010018 size 2 value 0xffff pc 0x010899d2
+  write 0x0601001c size 2 value 0xffff pc 0x010899d4
+  write 0x06010020 size 2 value 0xffff pc 0x010899d6
+  write 0x06010024 size 2 value 0x10 pc 0x010899da
+  write 0x06010028 size 2 value 0x10 pc 0x010899e0
+  write 0x06010202 size 2 value 0x0 pc 0x010899ee
+  write 0x06010204 size 2 value 0xfbf8 pc 0x010899ee
+  write 0x06010206 size 2 value 0x1a80 pc 0x010899ee
+  write 0x06010208 size 2 value 0xf7f7 pc 0x010899ee
+  write 0x06010212 size 2 value 0xffff pc 0x010899ee
+  write 0x06010214 size 2 value 0xfeff pc 0x010899ee
+  write 0x0601020e size 2 value 0xff7f pc 0x010899ee
+  write 0x06010210 size 2 value 0xf6d6 pc 0x010899ee
+  write 0x06010402 size 2 value 0xff00 pc 0x010899ee
+  write 0x0601040e size 2 value 0xff00 pc 0x010899ee
+  write 0x0601040a size 2 value 0xff pc 0x010899ee
+  write 0x06010416 size 2 value 0xff pc 0x010899ee
+  write 0x0600f012 size 2 value 0x0 pc 0x010899ee
+  write 0x0600f000 size 2 value 0x200 pc 0x010899ee
+  write 0x0600f002 size 2 value 0xc000 pc 0x010899ee
+  write 0x0600f004 size 2 value 0xa8aa pc 0x010899ee
+  write 0x0600f006 size 2 value 0x80 pc 0x010899ee
+  write 0x0600f008 size 2 value 0x0 pc 0x010899ee
+  write 0x0600f00a size 2 value 0xf pc 0x010899ee
+  write 0x0600f00c size 2 value 0x0 pc 0x010899ee
+  write 0x0600f00e size 2 value 0x0 pc 0x010899ee
+  write 0x0600d002 size 2 value 0x300 pc 0x0116327e
+  write 0x0600d004 size 2 value 0x205 pc 0x01163282
+  write 0x0600d008 size 2 value 0x0 pc 0x01163286
+  read  0x0600d00e size 2 value 0x0 pc 0x01163288
+  read  0x0600d010 size 2 value 0x0 pc 0x0116328a
+  read  0x06010000 size 2 value 0x0 pc 0x0108329e
+  read  0x06010002 size 2 value 0x0 pc 0x010809b4
+  write 0x06010002 size 2 value 0x40 pc 0x010809e2
+  write 0x06010036 size 2 value 0x2c pc 0x01082d6a
+  write 0x06010430 size 2 value 0x4b pc 0x01082dac
+  write 0x06010034 size 2 value 0x24 pc 0x01082d64
+  read  0x06010114 size 2 value 0x0 pc 0x01080aa4
+  read  0x06010112 size 2 value 0x0 pc 0x01080aa6
+  read  0x06010422 size 2 value 0x400 pc 0x01082c7c
+  write 0x06010420 size 2 value 0xf pc 0x01082d1e
+  write 0x06010422 size 2 value 0x13f pc 0x01082d2a
+  read  0x06010424 size 2 value 0x0 pc 0x01082d36
+  read  0x06010426 size 2 value 0x2 pc 0x01082d38
+  write 0x06010426 size 2 value 0x0 pc 0x01082cea
+  read  0x0600b000 size 2 value 0x0 pc 0x010800ac
+  read  0x0600c000 size 2 value 0x0 pc 0x01089ec2
+  write 0x0600c000 size 2 value 0x10 pc 0x01089ec8
+  write 0x0600c006 size 2 value 0x100 pc 0x0108042e
+  write 0x06002002 size 2 value 0x0 pc 0x01089d28
+  write 0x06002006 size 2 value 0x2 pc 0x01089d2c
+  write 0x06002008 size 2 value 0x2 pc 0x01089d2e
+  write 0x0600200a size 2 value 0x0 pc 0x01089d30
+  write 0x0600200c size 2 value 0x0 pc 0x01089d32
+  write 0x0600b004 size 2 value 0x0 pc 0x01089d36
+  write 0x0600b002 size 2 value 0xaa9 pc 0x01089d5e
+  write 0x06008000 size 2 value 0x2000 pc 0x00001636
+  read  0x06008000 size 2 value 0x2511 pc 0x0000165c
+  write 0x06010132 size 2 value 0xdc0 pc 0x01089f04
+  write 0x0600c002 size 2 value 0x20c4 pc 0x000002d6
+  write 0x0600c014 size 2 value 0x225d pc 0x01089b90
+  write 0x0600c016 size 2 value 0x40f pc 0x01089b94
+  read  0x06100002 size 2 value 0x0 pc 0x01089bde
+  write 0x06100002 size 2 value 0xc607 pc 0x01089c56
+  write 0x0600d000 size 2 value 0x4 pc 0x01089c64
+  read  0x0600c00e size 2 value 0x0 pc 0x010825b2
+  write 0x0600c00e size 2 value 0x0 pc 0x010825b4
+  read  0x06100008 size 2 value 0x0 pc 0x010825b8
+  write 0x06100008 size 2 value 0x0 pc 0x010825ba
+  read  0x0610000a size 2 value 0x0 pc 0x010825bc
+  write 0x0610000a size 2 value 0x0 pc 0x010825be
+  write 0x06100004 size 2 value 0x41a pc 0x01082630
+  write 0x06100006 size 2 value 0x5 pc 0x01082634
+  read  0x05100002 size 2 value 0x0 pc 0x010803da
+  write 0x05100002 size 2 value 0x1 pc 0x010803de
+  ROM call 0x00840000 r0 0x1f7b0 r1 0x900003a r2 0x28 r3 0x840001 from 0x0108355b
+  ROM call 0x0084000e r0 0x1f7b0 r1 0x28 r2 0x1f800 r3 0x20 from 0x01083519
+  ROM call 0x00840016 r0 0x1c40000 r1 0x2000000 r2 0x2000000 r3 0x3000000 from 0x010836cd
+  ROM call 0x00840026 r0 0x840027 r1 0x1 r2 0x28c0 r3 0x6100004 from 0x010836f3
+  ROM call 0x00840014 r0 0x900006c r1 0x840015 r2 0x28c0 r3 0x6100004 from 0x0108371b
+  read  0x0601020e size 2 value 0xff7f pc 0x01080756
+  read  0x0601042e size 2 value 0x0 pc 0x011e7202
+  write 0x0601042e size 2 value 0x0 pc 0x011e604a
+  read  0x0601042a size 2 value 0x0 pc 0x011e610c
+  write 0x0601042c size 2 value 0x1000 pc 0x011e722a
+  ROM call 0x0084001c r0 0x84001d r1 0x1 r2 0x28c0 r3 0x6100004 from 0x01083849
+  write 0x06010114 size 2 value 0x9f pc 0x011beeb6
+  read  0x06010116 size 2 value 0x0 pc 0x011beeb8
+  write 0x06010118 size 2 value 0xffff pc 0x011bee5c
+  write 0x06010012 size 2 value 0x80 pc 0x011beece
+  write 0x0601010e size 2 value 0x43a pc 0x0000129a
+  write 0x06010100 size 2 value 0x1 pc 0x0000133a
+  write 0x06010030 size 2 value 0x800 pc 0x00001344
+  read  0x06010100 size 2 value 0x1 pc 0x0000044a
+  read  0x06010012 size 2 value 0x1 pc 0x00000450
+  write 0x06010006 size 2 value 0x28 pc 0x01082220
+  read  0x06010212 size 2 value 0xffff pc 0x010806b2
+  read  0x0600f00c size 2 value 0x0 pc 0x015413dc
+  read  0x0600f000 size 2 value 0x200 pc 0x0154142e
+  read  0x0601020a size 2 value 0x0 pc 0x010806b2
+  read  0x0601020c size 2 value 0x0 pc 0x010806b2
+  read  0x0600f00e size 2 value 0x0 pc 0x015413dc
+  read  0x0600f004 size 2 value 0xa8aa pc 0x0154142e
+  read  0x0600f002 size 2 value 0xc000 pc 0x0154142e
+  read  0x06010210 size 2 value 0xf6d6 pc 0x010806b2
+  read  0x06010214 size 2 value 0xfeff pc 0x010806b2
+  read  0x0600f006 size 2 value 0x80 pc 0x0154142e
+  read  0x06010200 size 2 value 0x0 pc 0x01541800
+  write 0x06010200 size 2 value 0x0 pc 0x0154180e
+  read  0x0601021c size 2 value 0x0 pc 0x01541824
+  write 0x0601021c size 2 value 0x200 pc 0x0154182c
+  read  0x0601021e size 2 value 0x0 pc 0x0154182e
+  write 0x0601021e size 2 value 0x80 pc 0x01541832
+  write 0x06010120 size 2 value 0x0 pc 0x01713bb2
+  ROM call 0x00840000 r0 0x1f7b0 r1 0x900003a r2 0x28 r3 0x840001 from 0x0108355b
+  ROM call 0x0084000e r0 0x1f7b0 r1 0x28 r2 0x1f800 r3 0x20 from 0x01083519
+
+stopped: polling 0x0601042a at pc 0x011e6976 (last value 0x0) after about 4,000,000 instructions
+pc 0x011e6976 lr 0x011e695d sp 0x000a8a40 cpsr 0x4000023f
+r0 0x0 r1 0x88 r2 0xffff r3 0x0 r4 0x6010400 r5 0x2d98 r6 0x2 r7 0x23f4 r8 0x0 r9 0x0 r10 0x0 r11 0x0 r12 0x108a1e1
+trace channel 0x0 (187 bytes): '\x16\x19WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW\x15\x1a--\x13yx\x18\x80 W\x1eWW\x1e~\x1b5~*-(W:~W~\x1b\x12@< W\x1eWW\x1e~\x1bEE5~W:~W~\x1buuuuuuuuuuuuuu,-+uuEuFE<u?FEuFE<u?FEuFE<u?FEuFE<u?FEuFE<u?FEuFE<u?F6u<?EuFu'
+trace channel 0x1 (937 bytes): '\x00\x00\x05\x00\x01\x05\x00\x02\x05\x00\x03\x05\x00\x04\x05\x00\x05\x05\x00\x06\x05\x00\x07\x05\x00\x08\x05\x00\t\x05\x00\n\x05\x00\x0b\x05\x00\x0c\x05\x00\r\x05\x00\x0e\x05\x00\x0f\x05\x00\x10\x05\x00\x11\x05\x00\x12\x05\x00\x13\x05\x00\x14\x05\x00\x15\x05\x00\x16\x05\x00\x17\x05\x00\x18\x05\x00\x19\x05\x00\x1a\x05\x00\x1b\x05\x00\x1c\x05\x00\x1d\x05\x00\x1e\x05\x00\x1f\x05\x00 \x05\x00!\x05\x00"\x05\x00#\x05\x00$\x05\x00%\x05\x00&\x05\x00\'\x05\x00(\x05\x00)\x05\x00*\x05\x00+\x05\x00,\x05\x00-\x05\x00.\x05\x00/\x05\x000\x05\x001\x05\x002\x05\x003\x05\x004\x05\x005\x05\x006\x05\x007\x05\x008\x05\x009\x05\x00:\x05\x00;\x05\x00;\x01\x00\x00ÿÿÿ\x00\x00\x00ÿÿþ\x00\x03\x02\x1d\x88\x00\x00\x00\x02\rØ\x00\x00d\x00\x03\x02\x1d\x88\x00;\x00.\x00.\x02\x00.\x01\x00\x00.\x01\x00;\x02\x00;\x01\x00\x00.ÿÿø\x1d\x00;\x00.\x00.\x00\x00\x00±N/A\x00\x00.ÿÿø%\x00.\x00ÿ\x00\x00\x03 \x00\x00\x03 û\x00\x00ÿ\x04\x00\x00.\x04\x00.\x00.ÿÿø5\x00;\x01\x00;ÿÿø=\x00.\x00;\x00;<\x9b\x00\x00\x07¼\x01\x1eÄX\x01\x1eÄæ\x00;\x00\x02\rè\x00\x00\x07¼\x01\x1eÄX\x01\x1eÄæ\x00;\x00\x06øl\x00Æ\x00\t\x01\x1eÄb\x01\x1eÄæ\x00;\x001\x001\x02\x001\x01\x00\x001\x01\x00;\x02\x00;\x01\x00\x001ÿÿøE\x00;\x001\x001\x00\x86\x001\x00\x87\x001\x00\x00\x00±N/A\x00\x001ÿÿøM\x001\x04\x001\x001ÿÿøU\x00;\x01\x00;ÿÿø]\x001\x00;\x00;\x00ÿ\x00;\x00ÿ\x00;\x00ÿ\x00;\x00ÿ\x00;\x00ÿ\x00;\x00ÿ\x00;\x00ÿ\x00;\x00ÿ\x00;\x00ÿ\x00;\x00ÿ\x00;\x00ÿ\x00;\x00ÿ\x00;\x00ÿ\x00;\x00ÿ\x03\x01ØP\x00\x00\x03 \x00\x00\x03 \x00\x00\x03 õ\x00\x00;\x00è\x00\x00\x00\x00\x00;\x00ÿ\x00;\x00ÿ\x00;\x00\x83\x00;\x00ÿ\x00;\x00\x83\x00;\x00\x83\x00;\x00\x03\x9dÜ\x00\x06\x00\x00\x01<M\x04\x01HÖ\x9e\x00;\x00ÿ\x00;\x00\x03\x9dÜ\x00\x00\x01<Mt\x01<OX\x00;\x00\x83\x00;\x00\x83\x00;\x00ÿ\x00;\x00\x83\x00;\x00\x83\x00;\x00'
+trace channel 0x7b (898 bytes): 'ÀMTC:SU:hw_kbd_startup_timer_start()\x00ÀMTC:SU:Resume MTC_WD_TASK\x00ÀMTC:SU:pmm_init()\x00ÀMTC:SU:Resume PMM_TASK\x00ÀMTC SU: Start ASIC WD\x00ÀMTC SU: Start SW WD\x00ÀMTC:SU:mon_pmm_dependent_init()\x00ÀMTC:SU:adc_init()\x00ÀMTC:SU:em_boot_primary_init()\x00ÀMTC:SU:AUTHENTICATION_TIMER_OFF\x00ÀMTC:SU:ANOTHER_ID_DEF\x00ÆMTC:SU:hw_startup_reason_get() == 0x%.8X\x00\x00\x00\x00\x01ÆMTC:SU:Forced state == 0x%.2X\x00\x00\x00\x00\x00ÆMTC:SU:hw_pre_startup_reason_get() == %u\x00\x00\x00\x00\x00ÆMTC:SU:mtc_reset_detection == 0x%.8X\x00\x00\x00\x00\x00ÀMTC:SU:NORMAL\x00ÆMTC:SU:First startup state == 0x%.2X\x00\x00\x00\x00\x01ÆMTC:SU:em_boot_battery_info_get() == 0x%.2X\x00\x00\x00\x00\x01ÀMTC:SU:hal_i2c_init()\x00ÀMTC:SU:Exec'
+trace channel 0xec (117 bytes): 'ÀMTC:SU:main()\x00ÆMTC:SU:hw_lcd_init() == %u\x00\x00\x00\x00\x01ÀMTC:SU:mon_init()\x00ÀMTC:SU:MTC_Prod_MandatoryInit()\x00ÀMTC:SU:os_init()\x00'
+trace channel 0xef (214 bytes): 'ÀReset, ctsi.CTSIARR, uem.UEMStatusR\x00\x90\x00\x00\x00\x02\x00\x00\x89\x89\x81\x00\x00\x00\x00p\x1eÀHW init done, entering main().\x00ÆSUEZ LCD Id1=0x%02X, Id2=0x%02X, Id3=0x%02X\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00ÆLCD POWER ON and REFRESH record %u in use!\x00\x00\x00\x00\x19ÀLCD HW semaphore only!\x00'
+trace channel 0xfd (39 bytes): 'ïïïïìïïìììì{{{{{{{{{{{{{{{{{{{{{{{{{{{ï'
+flash: cmd 0xff x201, cmd 0x90 x1, cmd 0x98 x1, cmd 0x50 x36, cmd 0x60 x72, cmd 0xe8 x17, words programmed x121, cmd 0x40 x19 | mode array
+ROM calls: 0x840000 x2, 0x84000e x2, 0x840016 x1, 0x840026 x1, 0x840014 x1, 0x84001c x1
+CBUS transfers (261), first: read dev1 reg0x1f=0x2, read dev1 reg0x0=0x0, read dev1 reg0x1a=0x200, write dev1 reg0x9=0x0, write dev1 reg0xa=0x0, write dev1 reg0x17=0x0, write dev1 reg0xb=0x1, write dev1 reg0xc=0x0, write dev1 reg0xd=0x0, write dev1 reg0xe=0xff, write dev1 reg0xf=0x0, write dev1 reg0x10=0x0, write dev1 reg0x11=0x0, write dev1 reg0x12=0x20, write dev1 reg0x13=0x0, write dev1 reg0x18=0x0, write dev1 reg0x19=0x0, write dev1 reg0x1b=0x38, write dev1 reg0xe=0xff, write dev1 reg0x1c=0x40, write dev1 reg0x19=0x80, write dev1 reg0x19=0x480, read dev1 reg0x1b=0x38, read dev1 reg0x1c=0x40, read dev1 reg0x1d=0x0, read dev1 reg0x1e=0x0, write dev1 reg0x19=0x480, write dev1 reg0x1a=0xffff, write dev1 reg0x1a=0xffff, write dev1 reg0x1a=0xffff
+CBUS last: read dev1 reg0x1a=0x200, write dev1 reg0x19=0x2ca0, read dev1 reg0x1a=0x200, read dev1 reg0x1=0x0, read dev1 reg0x11=0x0, read dev1 reg0x12=0x20, read dev1 reg0x13=0x0, read dev1 reg0x1=0x0, read dev1 reg0x11=0x0, read dev1 reg0x12=0x20, read dev1 reg0x13=0x0, read dev1 reg0x1=0x0 (last pc 0x01082d2a)
+CBUS registers: dev1 reg0x0=0x0, dev1 reg0x1=0x0, dev1 reg0x6=0x0, dev1 reg0x8=0x0, dev1 reg0x9=0x0, dev1 reg0xa=0x0, dev1 reg0xb=0x1, dev1 reg0xc=0x0, dev1 reg0xd=0x8, dev1 reg0xe=0xff, dev1 reg0xf=0x0, dev1 reg0x10=0x0, dev1 reg0x11=0x0, dev1 reg0x12=0x20, dev1 reg0x13=0x0, dev1 reg0x15=0x0, dev1 reg0x16=0x1000, dev1 reg0x17=0x0, dev1 reg0x18=0x0, dev1 reg0x19=0x2ca0, dev1 reg0x1a=0xffff, dev1 reg0x1b=0x38, dev1 reg0x1c=0x40, dev1 reg0x1d=0x0, dev1 reg0x1e=0x0, dev1 reg0x1f=0x2
+
+117 distinct hardware accesses (first pc, count):
+  write 0x06010004 x3        first pc 0x0108004e value 0x80
+  write 0x06009000 x3        first pc 0x01080056 value 0x111
+  read  0x06009000 x2        first pc 0x0108005e value 0x111
+  write 0x06100000 x2        first pc 0x010899a0 value 0x2800
+  write 0x0600c008 x2        first pc 0x010899ba value 0x5
+  write 0x06010008 x1        first pc 0x010899ca value 0xffff
+  write 0x0601000c x1        first pc 0x010899cc value 0xffff
+  write 0x06010010 x1        first pc 0x010899ce value 0xffff
+  write 0x06010014 x1        first pc 0x010899d0 value 0xffff
+  write 0x06010018 x1        first pc 0x010899d2 value 0xffff
+  write 0x0601001c x1        first pc 0x010899d4 value 0xffff
+  write 0x06010020 x1        first pc 0x010899d6 value 0xffff
+  write 0x06010024 x1767     first pc 0x010899da value 0x10
+  write 0x06010028 x31       first pc 0x010899e0 value 0x10
+  write 0x06010202 x7        first pc 0x010899ee value 0x0
+  write 0x06010204 x7        first pc 0x010899ee value 0xfbf8
+  write 0x06010206 x6        first pc 0x010899ee value 0x1a80
+  write 0x06010208 x7        first pc 0x010899ee value 0xf7f7
+  write 0x06010212 x2        first pc 0x010899ee value 0xffff
+  write 0x06010214 x13       first pc 0x010899ee value 0xfeff
+  write 0x0601020e x7        first pc 0x010899ee value 0xff7f
+  write 0x06010210 x13       first pc 0x010899ee value 0xf6d6
+  write 0x06010402 x1        first pc 0x010899ee value 0xff00
+  write 0x0601040e x1        first pc 0x010899ee value 0xff00
+  write 0x0601040a x1        first pc 0x010899ee value 0xff
+  write 0x06010416 x1        first pc 0x010899ee value 0xff
+  write 0x0600f012 x1        first pc 0x010899ee value 0x0
+  write 0x0600f000 x17       first pc 0x010899ee value 0x200
+  write 0x0600f002 x17       first pc 0x010899ee value 0xc000
+  write 0x0600f004 x33       first pc 0x010899ee value 0xa8aa
+  write 0x0600f006 x5        first pc 0x010899ee value 0x80
+  write 0x0600f008 x1        first pc 0x010899ee value 0x0
+  write 0x0600f00a x1        first pc 0x010899ee value 0xf
+  write 0x0600f00c x9        first pc 0x010899ee value 0x0
+  write 0x0600f00e x13       first pc 0x010899ee value 0x0
+  write 0x0600d002 x2        first pc 0x0116327e value 0x300
+  write 0x0600d004 x1        first pc 0x01163282 value 0x205
+  write 0x0600d008 x1        first pc 0x01163286 value 0x0
+  read  0x0600d00e x1        first pc 0x01163288 value 0x0
+  read  0x0600d010 x1        first pc 0x0116328a value 0x0
+  read  0x06010000 x916      first pc 0x0108329e value 0x0
+  read  0x06010002 x4        first pc 0x010809b4 value 0x0
+  write 0x06010002 x4        first pc 0x010809e2 value 0x40
+  write 0x06010036 x4        first pc 0x01082d6a value 0x2c
+  write 0x06010430 x1        first pc 0x01082dac value 0x4b
+  write 0x06010034 x5        first pc 0x01082d64 value 0x24
+  read  0x06010114 x11       first pc 0x01080aa4 value 0x0
+  read  0x06010112 x6180     first pc 0x01080aa6 value 0x0
+  read  0x06010422 x522      first pc 0x01082c7c value 0x400
+  write 0x06010420 x261      first pc 0x01082d1e value 0xf
+  write 0x06010422 x261      first pc 0x01082d2a value 0x13f
+  read  0x06010424 x117      first pc 0x01082d36 value 0x0
+  read  0x06010426 x117      first pc 0x01082d38 value 0x2
+  write 0x06010426 x144      first pc 0x01082cea value 0x0
+  read  0x0600b000 x10       first pc 0x010800ac value 0x0
+  read  0x0600c000 x2        first pc 0x01089ec2 value 0x0
+  write 0x0600c000 x3        first pc 0x01089ec8 value 0x10
+  write 0x0600c006 x369      first pc 0x0108042e value 0x100
+  write 0x06002002 x1        first pc 0x01089d28 value 0x0
+  write 0x06002006 x1        first pc 0x01089d2c value 0x2
+  write 0x06002008 x1        first pc 0x01089d2e value 0x2
+  write 0x0600200a x1        first pc 0x01089d30 value 0x0
+  write 0x0600200c x1        first pc 0x01089d32 value 0x0
+  write 0x0600b004 x2        first pc 0x01089d36 value 0x0
+  write 0x0600b002 x1        first pc 0x01089d5e value 0xaa9
+  write 0x06008000 x2        first pc 0x00001636 value 0x2000
+  read  0x06008000 x1        first pc 0x0000165c value 0x2511
+  write 0x06010132 x1        first pc 0x01089f04 value 0xdc0
+  write 0x0600c002 x1        first pc 0x000002d6 value 0x20c4
+  write 0x0600c014 x1        first pc 0x01089b90 value 0x225d
+  write 0x0600c016 x1        first pc 0x01089b94 value 0x40f
+  read  0x06100002 x9        first pc 0x01089bde value 0x0
+  write 0x06100002 x8        first pc 0x01089c56 value 0xc607
+  write 0x0600d000 x1        first pc 0x01089c64 value 0x4
+  read  0x0600c00e x1        first pc 0x010825b2 value 0x0
+  write 0x0600c00e x1        first pc 0x010825b4 value 0x0
+  read  0x06100008 x1        first pc 0x010825b8 value 0x0
+  write 0x06100008 x9        first pc 0x010825ba value 0x0
+  read  0x0610000a x1        first pc 0x010825bc value 0x0
+  write 0x0610000a x1        first pc 0x010825be value 0x0
+  write 0x06100004 x9        first pc 0x01082630 value 0x41a
+  write 0x06100006 x1        first pc 0x01082634 value 0x5
+  read  0x05100002 x1        first pc 0x010803da value 0x0
+  write 0x05100002 x1        first pc 0x010803de value 0x1
+  read  0x0601020e x7        first pc 0x01080756 value 0xff7f
+  read  0x0601042e x9        first pc 0x011e7202 value 0x0
+  write 0x0601042e x10       first pc 0x011e604a value 0x0
+  read  0x0601042a x201616   first pc 0x011e610c value 0x0
+  write 0x0601042c x2        first pc 0x011e722a value 0x1000
+  write 0x06010114 x1        first pc 0x011beeb6 value 0x9f
+  read  0x06010116 x36       first pc 0x011beeb8 value 0x0
+  write 0x06010118 x4        first pc 0x011bee5c value 0xffff
+  write 0x06010012 x2        first pc 0x011beece value 0x80
+  write 0x0601010e x1        first pc 0x0000129a value 0x43a
+  write 0x06010100 x1        first pc 0x0000133a value 0x1
+  write 0x06010030 x1        first pc 0x00001344 value 0x800
+  read  0x06010100 x36       first pc 0x0000044a value 0x1
+  read  0x06010012 x36       first pc 0x00000450 value 0x1
+  write 0x06010006 x1        first pc 0x01082220 value 0x28
+  read  0x06010212 x2        first pc 0x010806b2 value 0xffff
+  read  0x0600f00c x16       first pc 0x015413dc value 0x0
+  read  0x0600f000 x24       first pc 0x0154142e value 0x200
+  read  0x0601020a x5        first pc 0x010806b2 value 0x0
+  read  0x0601020c x8        first pc 0x010806b2 value 0x0
+  read  0x0600f00e x24       first pc 0x015413dc value 0x0
+  read  0x0600f004 x48       first pc 0x0154142e value 0xa8aa
+  read  0x0600f002 x24       first pc 0x0154142e value 0xc000
+  read  0x06010210 x18       first pc 0x010806b2 value 0xf6d6
+  read  0x06010214 x18       first pc 0x010806b2 value 0xfeff
+  read  0x0600f006 x6        first pc 0x0154142e value 0x80
+  read  0x06010200 x3        first pc 0x01541800 value 0x0
+  write 0x06010200 x3        first pc 0x0154180e value 0x0
+  read  0x0601021c x1        first pc 0x01541824 value 0x0
+  write 0x0601021c x2        first pc 0x0154182c value 0x200
+  read  0x0601021e x3        first pc 0x0154182e value 0x0
+  write 0x0601021e x3        first pc 0x01541832 value 0x80
+  write 0x06010120 x1        first pc 0x01713bb2 value 0x0

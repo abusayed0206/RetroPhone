@@ -120,10 +120,10 @@ resources/firmware/DCT4_unpacked/RM-340_07.60` and run the probe command it prin
 | --- | --- | --- | --- | --- |
 | P1 | Own descrambler (`tools/dct4_crypt.py`, MIT port of nokia-recomp's, tables credited) | — | byte-identical to the approved nokia-recomp output on 3100 MCU and PPM | done 2026-12-27 |
 | P2 | One-step prepare for a firmware folder (`tools/dct4_prepare.py`) | P1 | 3100 folder gives `mcu.plain`, `mcu.raw`, 21 PPMs | done 2026-12-27 |
-| P3 | **User** puts the RM-340 files in `resources/firmware/DCT4/RM-340/` | — | files present | waiting for user: the firmware.center download skipped every model with a letter (2600c included) |
+| P3 | **User** puts the RM-340 files in `resources/firmware/DCT4/RM-340/` | — | files present | done 2026-12-27 (from the user's zip, v07.60) |
 | P3b | Use the 2626 (RM-291, UEMCLite) as stand-in until P3 | — | 2626 probed as far as the 3100 | done 2026-12-27: past power-on reason and battery check, OS heap running |
-| P4 | Prepare and inspect the 2600c-2 firmware: key, flash ranges, strings (`Nokia2600c`, version), reset path; compare with the 3100 in `docs/dct4-notes.md` | P3 | notes section "2600c-2 firmware" | todo |
-| P5 | Run the probe on the 2600c-2 with every 3100 device model; fix what differs (UPP8M v6.11, UEMCLite, bigger flash) | P4 | it reaches `HW init done, entering main().` | todo |
+| P4 | Prepare and inspect the 2600c-2 firmware: key, flash ranges, strings (`Nokia2600c`, version), reset path; compare with the 3100 in `docs/dct4-notes.md` | P3 | notes section "2600c-2 firmware" | done 2026-12-27: TIKU platform, sibling of the 2760 |
+| P5 | Run the probe on the 2600c-2 with every 3100 device model; fix what differs (UPP8M v6.11, UEMCLite, bigger flash) | P4 | it reaches `HW init done, entering main().` | done 2026-12-27: reaches `MTC:SU:NORMAL` start-up and `hal_i2c_init()` |
 | P6 | Call timer and interrupts (shared with N5; can be done on the 3100 first) | — | the OS gets past `hw_call_timer.c` | done 2026-12-27 (it was the clock-mode register); then flash ID, CFI and settings storage modelled; next blocker: power-on reason in the UEM (P6b) |
 | P6b | UEM power-on reason: make the firmware see a power-key start instead of powering off (`0x0129D7FA`) | P6 | the OS keeps running past the power-off path | done 2026-12-27 on the 2626 (UEM reg 0x1F bit 1 + ADC answer) |
 | P6c | ROM decrypt retry loop (0x84000E called ~200k times) and the next stop | P6b | the OS reaches its first task loop / LCD writes | todo |

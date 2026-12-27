@@ -220,3 +220,40 @@ recognized` → `Warning: 'malloc' called instead of os_block_alloc` (OS heap ru
 Open: the ROM block-decrypt stand-in (0x84000E) is called ~200,000 times; the firmware probably retries a
 security check. The probe runs about 1 million instructions per second, so long boots take tens of
 minutes; P9 (fast engine) matters before the screen work.
+
+## The real 2600c-2 firmware (2026-12-27)
+
+Source: the user's `resources/Nokia_2600_Classic_RM-340.zip` (Care Suite set v07.60; no programs inside,
+only two `.url` shortcuts, which were not extracted). Files are in `resources/firmware/DCT4/RM-340/`:
+`rm340__07.60.mcusw`, `.ppm_ad/ej/el/eo/eq`, `.image_ad/ej/el/eo`, plus the `.dcp`/`.vpl` product files
+left in the zip.
+
+`python tools/dct4_prepare.py resources/firmware/DCT4/RM-340 resources/firmware/DCT4_unpacked/RM-340_07.60 ej`
+→ MCU `0x01000000`-`0x01AB4D30` (key `0x8A1B`), PPM `ej` `0x01C40000` (key `0x5BB8`), content `0x02000000`.
+Strings: `Nokia 2600c-2`, `RM-340`, `RM-341`, `V 07.60`, `TIKU`. Same key and reset jump (`EA01FFBE`) as the
+2760, so the **2760 (RM-258) is its real sibling**, not the 2626.
+
+Probe command (log `docs/dct4-probe-2600c2.txt`):
+
+```
+.venv/Scripts/python tools/dct4_probe.py resources/firmware/DCT4_unpacked/RM-340_07.60/flash.plain \
+  --raw resources/firmware/DCT4_unpacked/RM-340_07.60/flash.raw --code-end 0x1ab4d30 --flash-id 0089:8981 \
+  --ram 0x07000000=0x100000 --ram 0x00700000=0x100000 --max 300000000
+```
+
+New for the 2600c-2:
+
+- Flash space is 32 MB (`0x01000000`-`0x02FFFFFF`); the ID routine writes to `0x02DC0000`.
+- Flash table at `0x0108ABC4` (pointer at `0x01089DB8` + 0xB0): Samsung EC:2208/2600, Spansion
+  01:317E/397E, ST 20:882C/881C/883C, Intel **89:8981**; third word wildcard.
+- Serial status `0x0601042A` (next to CBUS; `hal_i2c_init` just before): waits for bit 1 then bit 0
+  (`0x011E6976`), data in `+0x2E`, control `+0x2C`. Probe now reports bits 0-1 set (untested run).
+
+Start-up log reached (MTC = master task control):
+`main()` → `hw_lcd_init() == 1` → `mon_init()` → `os_init()` → `hw_kbd_startup_timer_start()` →
+`pmm_init()` → `Start ASIC WD` / `Start SW WD` → `adc_init()` → `em_boot_primary_init()` →
+`hw_startup_reason_get() == 1` (power key) → **`MTC:SU:NORMAL`** → `em_boot_battery_info_get() == 1` →
+`hal_i2c_init()` → `Exec…`. The LCD driver reads `SUEZ LCD Id1/Id2/Id3`; IDs come back 0.
+
+Speed: the Python/Unicorn probe manages about 1 million instructions per second with its hooks, so every
+step costs minutes. The next big step is P9: the fast Rust engine.

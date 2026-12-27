@@ -6,7 +6,7 @@ Accepts Care Suite files (rm340__07.60.mcusw, .ppm_xx, .image_xx) or Phoenix fil
 each language pack are descrambled with dct4_crypt.py. Content images (.image_*, .ucp_*) are copied
 through as raw flat images for now.
 
-usage: dct4_prepare.py <firmware-dir> <out-dir>
+usage: dct4_prepare.py <firmware-dir> <out-dir> [variant]   (variant: ppm/image suffix such as ej)
 Writes <out-dir>/mcu.plain, mcu.raw, ppm_<name>.plain, and flash.plain / flash.raw: one image from
 0x01000000 with the MCU, one language pack (the first by name) and the content image at their own
 addresses. Prints the probe command.
@@ -18,9 +18,10 @@ import dct4_crypt, dct4_flash  # noqa: E402
 
 
 def main(argv):
-    if len(argv) != 2:
+    if len(argv) not in (2, 3):
         sys.exit(__doc__)
-    src, out = argv
+    src, out = argv[:2]
+    variant = argv[2].lower() if len(argv) == 3 else None
     os.makedirs(out, exist_ok=True)
     mcu = None
     parts = []  # (base, plain, raw, kind) for the combined image
@@ -38,6 +39,8 @@ def main(argv):
             continue
         base, raw = dct4_flash.flat(blocks)
         low = name.lower()
+        if variant and ('ppm' in low or 'image' in low) and not low.endswith('_' + variant):
+            continue  # another language variant
         if 'image' in low or 'ucp' in low:
             open(os.path.join(out, f'content_{name}.raw'), 'wb').write(raw)
             parts.append((base, raw, raw, 'content'))

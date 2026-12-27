@@ -32,7 +32,7 @@ from unicorn import (Uc, UcError, UC_ARCH_ARM, UC_MODE_ARM, UC_MODE_BIG_ENDIAN, 
 from unicorn.arm_const import (UC_ARM_REG_CP_REG, UC_ARM_REG_SPSR, UC_ARM_REG_PC, UC_ARM_REG_LR, UC_ARM_REG_SP, UC_ARM_REG_CPSR,
                                UC_CPU_ARM_926, UC_ARM_REG_R0)
 
-FLASH, FLASH_SIZE = 0x0100_0000, 0x0100_0000
+FLASH, FLASH_SIZE = 0x0100_0000, 0x0200_0000  # 32 MB: TIKU phones (2600c-2) use up to 0x02FFFFFF
 RAW_ALIAS = 0x0800_0000
 REGIONS = [  # base, size, name (PoC||GTFO 0x03 memory map; internal RAM from the 3100 reset code)
     (0x0000_0000, 0x0010_0000, 'internal RAM'),
@@ -58,6 +58,7 @@ ROM, ROM_SIZE = 0x0084_0000, 0x000C_0000  # secured ROM; its code is not in any 
 BUILTIN_SETS = {
     0x0600_8000: 0x0001,  # clock/PLL control: waits for bit 0 after each write (RAM code at 0x078E)
     0x0600_9000: 0x0001,  # second clock/PLL block, same routine (also the reset-code wait)
+    0x0601_042A: 0x0003,  # serial (I2C?) status next to CBUS: bits 1 then 0 waited for (2600c-2 0x011E6976)
 }
 CTSI = 0x0601_0000   # reset/clock control block (hw_reset_generate writes +0; clock mode in +2 bits 3-6)
 TIMER_STEP = 256     # counter ticks per read; bigger -> smaller calibrated delay scale
@@ -396,7 +397,7 @@ class Probe:
         print(' '.join(f'r{i} {uc.reg_read(UC_ARM_REG_R0 + i):#x}' for i in range(13)))
         for channel, data in sorted(self.trace.items()):
             text = data.decode('latin-1')
-            print(f'trace channel {channel:#x} ({len(data)} bytes): {text[:600]!r}')
+            print(f'trace channel {channel:#x} ({len(data)} bytes): {text[:4000]!r}')
         if self.flash.log:
             print('flash:', ', '.join(f'{k} x{c}' for k, c in self.flash.log.items()), '| mode', self.flash.mode)
         if self.rom_calls:
