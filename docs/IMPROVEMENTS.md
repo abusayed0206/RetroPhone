@@ -20,6 +20,8 @@ Open work only, most important first in each group. Remove an item when it is do
 - UEMCLite v3.0 runs on ngfxe's `uemk-edge` model as a guess. UEMCLite has five power modes, not seven, and 07.60's
   register table is not found (its driver differs from the 6610i's). If P13h stops in the power chip, write a
   `uemclite` backend in `ngfxe-pmic-uem` from 07.60's driver.
+- The 2600c-2's flash block map (uniform 128 KiB) and timings in ngfxe are borrowed. Read 07.60's PMM page table to
+  measure the map, the way ngfxe did for the 6220.
 
 ## Engine and formats
 

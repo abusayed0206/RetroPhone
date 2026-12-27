@@ -469,3 +469,11 @@ Read on the 07.60 build (`flash.plain`, disassembled with `arm-none-eabi-objdump
   nowhere in 07.60. Its UEM driver differs. Script: a 30-line Python matcher over the published hashes.
 - Strings in 07.60: `ST_UEM_CBUS_IF_TEST`, `Reset, ctsi.CTSIARR, uem.UEMStatusR`; no UEMCLite name.
 - So `UEMCLITE_3_0` names `uemk-edge` as a choice [S], CBUS device 1 and the UEMK loops from our engine's run.
+
+## P13d: the Intel 0089:8981 flash in ngfxe (2026-12-27)
+
+- Accept table `0x0108ABC4`, 24-byte rows: maker, device, third word (FFFF = any), flags, script pointer, a size-like
+  byte (0x09 or 0x0A). The Intel row is `0x0108AC6C`: `0089 8981 FFFF`, script `0x0108AF4C`, byte 0x0A.
+- The Intel script writes `0x60, 0x03` at word `0x284B`: Intel "set read configuration register", which ngfxe models.
+- 32 MiB: the image is 19.5 MB and the ID routine writes `0x02DC0000`; the manual's "128 Mbit" is too small.
+- ngfxe `NOR_INTEL_8981` + `GEOM_256M_UNIFORM_128K` (block map [S]); test `test_nor_intel_8981_32m`.

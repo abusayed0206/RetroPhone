@@ -1,0 +1,147 @@
+From e33f3d334d25ee82de44e02df0395b5adfb2dce7 Mon Sep 17 00:00:00 2001
+From: "MD. ABU SAYED" <hello@sayed.page>
+Date: Sun, 27 Dec 2026 16:55:39 +0100
+Subject: [PATCH 4/4] parts: Intel 0089:8981 NOR die, 256 Mbit (the 2600
+ classic's); test of a 32 MiB Intel die
+
+---
+ .../hardware/ngfxe-part-mem/tests/nor_die.rs  | 54 ++++++++++++++++++-
+ .../libs/phones/ngfxe-parts/src/nor.rs        | 50 +++++++++++++++++
+ 2 files changed, 102 insertions(+), 2 deletions(-)
+
+diff --git a/src/emulator/libs/hardware/ngfxe-part-mem/tests/nor_die.rs b/src/emulator/libs/hardware/ngfxe-part-mem/tests/nor_die.rs
+index a93f8dd..a7fc422 100644
+--- a/src/emulator/libs/hardware/ngfxe-part-mem/tests/nor_die.rs
++++ b/src/emulator/libs/hardware/ngfxe-part-mem/tests/nor_die.rs
+@@ -42,14 +42,26 @@ fn new(name: &'static str, set: Cmdset, mfr: u16, dev: u16, ext: u16) -> Fx {
+ 
+     /// A die whose cells are laid in `order`.
+     fn with_order(name: &'static str, set: Cmdset, jedec: NorJedec, order: CellOrder) -> Fx {
++        Fx::with_geom(name, set, jedec, order, geom_128m_top_boot(), DIE_BYTES)
++    }
++
++    /// A die of `bytes` with the sector map `geom`.
++    fn with_geom(
++        name: &'static str,
++        set: Cmdset,
++        jedec: NorJedec,
++        order: CellOrder,
++        geom: ngfxe_part_mem::nor::NorGeometry,
++        bytes: usize,
++    ) -> Fx {
+         let mut ctx = Ctx::new(name);
+         // An unmodelled ID or CFI address is reported, not aborted; the tests assert on the counters.
+         ctx.fx.set_fault_policy(FaultPolicy::Ones);
+         let mut stores = Stores::new();
+-        let store = stores.add_zeroed("die", DIE_BYTES);
++        let store = stores.add_zeroed("die", bytes);
+         let cfg = NorConfig {
+             name,
+-            geom: geom_128m_top_boot(),
++            geom,
+             cmdset: set,
+             jedec,
+             rcr_reset: 0x8000, // asynchronous read [S]
+@@ -1142,3 +1154,41 @@ fn test_nor_dirty_map() {
+     assert_eq!(b.dirty_chunks(), 2);
+     assert_eq!(b.nor.dirty_misses(&b.stores, None, 0), 0);
+ }
++
++/// The 2600 classic's die (`ngfxe-parts` `NOR_INTEL_8981`): 32 MiB, Intel, 0089/8981, 256 uniform 128 KiB blocks. Its
++/// build's ID routine writes at flash 0x02DC0000, die offset 0x01DC0000 \[C:fw\]: the ID answers there, the CFI size is
++/// 2^25, and a block erase there clears exactly its 128 KiB.
++#[test]
++fn test_nor_intel_8981_32m() {
++    use ngfxe_part_mem::nor::{NorGeometry, NorRegion};
++    let geom = NorGeometry::new(
++        "256 Mbit x16 NOR, uniform 128 KiB blocks",
++        &[NorRegion {
++            first_off: 0,
++            sector_bytes: 0x2_0000,
++            count: 256,
++        }],
++        0x200_0000,
++        0x20_0000,
++    );
++    let jedec = NorJedec {
++        mfr: MFR_INTEL,
++        dev: 0x8981,
++        ext: 0,
++    };
++    let mut f = Fx::with_geom("nor.intel8981", Cmdset::Intel, jedec, CellOrder::Be, geom, 0x200_0000);
++    const ID_OFF: u32 = 0x01DC_0000;
++    f.wr(ID_OFF, INTEL_READ_ID);
++    assert_eq!(f.rd(ID_OFF), 0x0089);
++    assert_eq!(f.rd(ID_OFF + 2), 0x8981);
++    f.wr(ID_OFF, INTEL_CFI_QUERY);
++    assert_eq!(f.rd(ID_OFF + 0x4E), 25, "2^25 bytes");
++    f.wr(ID_OFF, INTEL_READ_ARRAY);
++    f.die_mut()[ID_OFF as usize..ID_OFF as usize + 0x4_0000].fill(0);
++    f.wr(ID_OFF, INTEL_ERASE_SETUP);
++    f.wr(ID_OFF, INTEL_CONFIRM);
++    assert_eq!(f.rd(ID_OFF) & SR_READY, SR_READY);
++    f.wr(ID_OFF, INTEL_READ_ARRAY);
++    assert_eq!(f.rd(ID_OFF + 0x1_FFFE), 0xFFFF, "the whole 128 KiB block erases");
++    assert_eq!(f.rd(ID_OFF + 0x2_0000), 0x0000, "the next block stays");
++}
+diff --git a/src/emulator/libs/phones/ngfxe-parts/src/nor.rs b/src/emulator/libs/phones/ngfxe-parts/src/nor.rs
+index 731f6b9..1cb14c4 100644
+--- a/src/emulator/libs/phones/ngfxe-parts/src/nor.rs
++++ b/src/emulator/libs/phones/ngfxe-parts/src/nor.rs
+@@ -211,3 +211,53 @@
+     nor: Some(&NOR_K8S2815ETA),
+     ram: None,
+ };
++
++/// The 256 Mbit ×16 map of the 2600 classic's Intel die: 256 uniform 128 KiB blocks, sixteen 2 MiB partitions. Only
++/// the size is measured; the block and partition sizes are the Intel 1.8 V cellular family's main block and partition
++/// \[S\]: the RM-340 07.60 build asks the die for no geometry (its CFI reads stop at the `PRI` header), and its PMM
++/// page table is not read.
++pub static GEOM_256M_UNIFORM_128K: NorGeometry = NorGeometry {
++    title: "256 Mbit x16 NOR, uniform 128 KiB blocks",
++    regions: Fact::s(
++        &[NorRegion {
++            first_off: 0x00_0000,
++            sector_bytes: 0x2_0000,
++            count: 256,
++        }],
++        "the Intel 1.8 V cellular family's 128 KiB main block, uniform: the RM-340 07.60 PMM page table is not read",
++    ),
++    total_bytes: Fact::c(
++        0x0200_0000,
++        "RM-340 07.60: the image runs to 19.5 MB past 0x01000000, and the flash ID routine writes 0x02DC0000 \
++         (RetroPhone's dct4_probe and nokia-dct4 runs) [C:fw]; the service manual's \"128 Mbit flash\" (p.150) \
++         is too small for the image",
++    ),
++    bank_bytes: Fact::s(
++        0x0020_0000,
++        "the Intel 1.8 V cellular family's 16 Mbit partition, borrowed",
++    ),
++};
++
++/// The 2600 classic's NOR die: Intel, device 8981, 256 Mbit.
++///
++/// Its maker and device are the only Intel row of the RM-340 07.60 build's accept table (`0x0108AC6C`:
++/// 0089/8981, third word FFFF = any), which drives the Intel command set (the row's script at `0x0108AF4C` sets the
++/// read configuration register with 0x60, 0x03 at word 0x284B). The third word is not checked, so it is a
++/// placeholder \[S\]. The times are the 128 Mbit burst family's, borrowed: no Intel figure is read.
++pub static NOR_INTEL_8981: NorDie = NorDie {
++    title: "256 Mbit 1.8 V Intel NOR die, device 8981 (RM-340)",
++    jedec: Fact::Known(
++        JedecId {
++            mfr: 0x0089,
++            dev: 0x8981,
++            ext: 0x0000,
++        },
++        Ev::d(
++            "RM-340 07.60's accept table at 0x0108AC6C: its one Intel row 0089/8981, third word FFFF (any) [C:fw]; \
++             the 2600 classic's other rows (Samsung 2208/2600, Spansion 317E/397E, ST 882C/881C/883C) are other \
++             boards' dies [D]; the third word 0x0000 a placeholder [S]",
++        ),
++    ),
++    geometry: &GEOM_256M_UNIFORM_128K,
++    timing: &TIMING_1V8_BURST_128M,
++};
+-- 
+2.56.0.windows.2
+

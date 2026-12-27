@@ -171,6 +171,7 @@ PASS does not prove the picture is right, so look at new games in the app too.
 | 2026-12-27 | Windows 11, ngfxe `retrophone-2600c2` `0aaf6a9` | ngfxe tests + `xtask new-product --dry-run` | 2600c-2 RM-340 | P13a: UPP8M v6.11 die | Pass: `ngfxe-node-upp` capabilities, `ngfxe-assembly` capabilities (3), `ngfxe-parts` clippy; dry run now accepts the die, names only UEMCLite v3.0. No run yet (no board) |
 | 2026-12-27 | Windows 11, ngfxe `retrophone-2600c2` | `ngfxe-parts` tests + clippy, `xtask new-product --dry-run` | 2600c-2 RM-340 | P13b: UEMCLite v3.0 part | Pass (compiles, clippy clean). Dry run still names the chip (it matches model keys by name only). No run yet |
 | 2026-12-27 | Windows 11, ngfxe `retrophone-2600c2` | `cargo check` products-upp + cli; `cargo test` products-upp + catalogue | 2600c-2 RM-340 | P13c: empty product `products/rm340/` | Pass: check clean, 154 tests pass (1 ignored). No board, so no run yet |
+| 2026-12-27 | Windows 11, ngfxe `retrophone-2600c2` | `cargo test -p ngfxe-part-mem --test nor_die`, clippy | 2600c-2 RM-340 | P13d: Intel 0089:8981 die, 32 MiB | Pass: 15 tests incl. new `test_nor_intel_8981_32m` (ID 0089:8981 at `0x01DC0000`, CFI size 2^25, 128 KiB block erase). Not yet run with the firmware |
 
 ## Manual results
 
