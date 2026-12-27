@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # usage: [SCEN=gui] dct3-boot-wsl.sh <model> <packdir> <mcu> <ppm> <eeprom-or-empty> [steps]
 cd ~/dct3/nokia-dct3-emulator
 P="/mnt/d/RetroPhone/resources/firmware/DCT3/$2"
