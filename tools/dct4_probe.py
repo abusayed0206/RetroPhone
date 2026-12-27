@@ -11,6 +11,7 @@ usage: .venv/Scripts/python tools/dct4_probe.py <mcu.plain> [options]
   --set ADDR=MASK   hardware register: reads always have these bits set (repeatable)
   --value ADDR=V    hardware register: reads always return V (repeatable)
   --ram ADDR=SIZE   map extra RAM (repeatable)
+  --break ADDR      stop when execution reaches ADDR (repeatable) and report the registers
   --dump FILE       at the stop, write internal RAM (0x0-0xFFFFF) to FILE
   --strict-rom      stop at a ROM function that has no stand-in (default: return 0 and go on)
   --trace           print every hardware access, not only the first of each
@@ -48,6 +49,7 @@ BUILTIN_SETS = {
     0x0600_8000: 0x0001,  # clock/PLL control: waits for bit 0 after each write (RAM code at 0x078E)
     0x0600_9000: 0x0001,  # second clock/PLL block, same routine (also the reset-code wait)
 }
+CTSI = 0x0601_0000   # reset/clock control block (hw_reset_generate writes +0; clock mode in +2 bits 3-6)
 TIMER_STEP = 256     # counter ticks per read; bigger -> smaller calibrated delay scale
 TIMER = 0x0601_0100  # timer block; +0x12 is a 16-bit down-counter (delay calibration at 0x0129C7B8)
 CBUS = 0x0601_0400  # CBUS controller (serial bus to UEM); layout from hw_cbus.c at 0x0129BD90 in 3100 v6.11  # same register read this many times from the same PC: stuck polling
@@ -107,6 +109,8 @@ class Probe:
         uc.hook_add(UC_HOOK_MEM_UNMAPPED, self.on_unmapped)
         uc.hook_add(UC_HOOK_INTR, self.on_interrupt)
         uc.hook_add(UC_HOOK_CODE, self.on_rom, begin=ROM, end=ROM + ROM_SIZE - 1)
+        for bp in args.brk:
+            uc.hook_add(UC_HOOK_CODE, self.on_break, begin=bp & ~1, end=bp & ~1)
         self.rom_calls = collections.Counter()
         self.swis = collections.Counter()
 
@@ -126,6 +130,10 @@ class Probe:
             print(f'  {kind:5} {addr:#010x} size {size} value {value:#x} pc {self.pc():#010x}')
 
     def on_write(self, uc, access, addr, size, value, user):
+        if addr == CTSI + 2 and not value & 0x78:
+            # shortcut: bits 3-6 hold the clock mode (setter 0x0129C6A2 writes them read-modify-write);
+            # a plain control write such as 0x2 (0x0129D98E) must not clear them. Real semantics unknown.
+            value |= self.regs.get(addr, 0) & 0x78
         self.regs[addr] = value
         self.note('write', addr, size, value)
         if addr == CBUS + 0x22:
@@ -183,6 +191,12 @@ class Probe:
         uc.reg_write(UC_ARM_REG_CPSR, (cpsr & ~0x3F) | 0x93 | 0x200)
         uc.reg_write(UC_ARM_REG_LR, pc)
         uc.reg_write(UC_ARM_REG_PC, 0x08)
+
+    def on_break(self, uc, addr, size, user):
+        sp = uc.reg_read(UC_ARM_REG_SP)
+        stack = ' '.join(f'{int.from_bytes(uc.mem_read(sp + 4 * i, 4), "big"):08x}' for i in range(12))
+        self.stop_reason = f'breakpoint {addr:#010x}; stack: {stack}'
+        uc.emu_stop()
 
     def on_rom(self, uc, addr, size, user):
         r = [uc.reg_read(UC_ARM_REG_R0 + i) for i in range(4)]
@@ -264,7 +278,7 @@ def self_test():
                        0xEAFFFFFE)  # b .  (stay here)
     with tempfile.NamedTemporaryFile(delete=False) as f:
         f.write(b'\xff' * 0x100 + code)
-    args = argparse.Namespace(mcu=f.name, raw=None, ram=[], strict_rom=False, start=FLASH + 0x100, max=1000, set=[], value=[], trace=False)
+    args = argparse.Namespace(mcu=f.name, raw=None, ram=[], strict_rom=False, brk=[], start=FLASH + 0x100, max=1000, set=[], value=[], trace=False)
     p = Probe(args)
     p.run()
     os.unlink(f.name)
@@ -293,6 +307,7 @@ def main():
     ap.add_argument('--value', type=rule, action='append', default=[])
     ap.add_argument('--ram', type=rule, action='append', default=[])
     ap.add_argument('--dump')
+    ap.add_argument('--break', dest='brk', type=num, action='append', default=[])
     ap.add_argument('--strict-rom', action='store_true')
     ap.add_argument('--trace', action='store_true')
     Probe(ap.parse_args()).run()
