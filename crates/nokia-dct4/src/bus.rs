@@ -258,7 +258,7 @@ impl Bus {
             self.lcd.command(v as u8);
         } else if addr == LCD_DATA {
             self.lcd.data(v as u8);
-        } else if addr > DMA && addr < DMA + 0x100 && (addr - DMA) % 0x10 == 0 && v & 1 != 0 {
+        } else if addr > DMA && addr < DMA + 0x100 && (addr - DMA).is_multiple_of(0x10) && v & 1 != 0 {
             self.dma_start(addr);
         }
         if addr == CBUS + 0x22 {
