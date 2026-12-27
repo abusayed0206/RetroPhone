@@ -48,7 +48,7 @@ Engine notes:
 | --- | --- | --- | --- | --- |
 | D1 | Settle the DCT3 licence: read every licence header and `third_party/` notice; write the result here | — | this file names the licence of each part | done 2026-12-27, see notes |
 | D2 | Find which of our files the engine accepts: read its flash loader (`src/hw/flash`, launcher in `run`) and the `.fls` format | — | notes here say which file to pass for each pack | done 2026-12-27, see notes |
-| D3 | **Ask the user**, then build the stock SDL app in WSL (`make gui`) and boot our 3310 (v6.39) and 3410 (v5.46) | D2 | screenshot of the standby screen recorded in TESTING.md | todo |
+| D3 | Build the engine in WSL (`make gui`, `make trace`) and boot our packs headless | D2 | screenshot of the standby screen recorded in TESTING.md | done 2026-12-27: 3410, 3210 standby; 3310, 3330 time prompt; 2100, 5210 CONTACT SERVICE |
 | D4 | Write `dct3-host`: a headless C program from `src/web/main.c` minus Emscripten. Protocol on stdin/stdout: `key <code> <down>`, `run <ms>`, reply = 84×48 (or model size) bitmap + buzzer events | D3 | runs in WSL; a script boots the 3310 and saves a PNG of standby | todo |
 | D5 | Build `dct3-host` for Windows (MSYS2 clang or MinGW; drop OpenSSL/network parts behind the engine's own flags) | D4 | `dct3-host.exe` boots the 3310 on Windows | todo |
 | D6 | Rust side: `Dct3Process` implements `EmulatorCore` by talking to `dct3-host` | A6, D4 | integration test boots to standby (ignored when firmware is absent) | todo |
@@ -56,6 +56,20 @@ Engine notes:
 | D8 | Buzzer sound through the existing audio output | D7 | manual: ringtone plays | todo |
 | D9 | Save and resume: the engine's machine snapshot plus NVRAM, kept per phone | D6 | close and reopen resumes the same screen | todo |
 | D10 | Add 2100, 3210, 3330, 5210 profiles | D7 | each boots to standby; TESTING.md row per phone | todo |
+
+### D3 result: how to boot by hand
+
+WSL copy: `~/dct3/nokia-dct3-emulator` (root user). Packages: build-essential clang lld python3 pkg-config
+libsdl2-dev libssl-dev libgsm1 libgsm1-dev. `make gui` builds `build/dct3_boot_trace_gui`; `make trace`
+builds `build/dct3_boot_trace` (make then fails on a demo run of a missing file; ignore it).
+
+```sh
+./run 3410 boot FW=<pack>/NHM2NX05.460 PPM=<pack>/NHM2NX05.46E "EEPROM=<pack>/3410 virgin eeprom.pmm" MODEL=3410 LCDOUT=/tmp/3410.pgm
+./run 3410 gui  FW=... PPM=... EEPROM=... MODEL=3410      # live window through WSLg
+```
+
+`MODEL=` is required with our file names, or the engine guesses 3310. Boot takes about a minute.
+The screen dump is a PGM (`LCDOUT`).
 
 ### D1 result: licences in the DCT3 engine
 

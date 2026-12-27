@@ -141,6 +141,13 @@ PASS does not prove the picture is right, so look at new games in the app too.
 | 2026-12-26 | Windows 11 | K1 | 6300 | agneay/j2me-100-games (MIT), 98 new files, folder_report | Pass, 98 of 98, about 0.5 s each |
 | 2026-12-27 | Windows 11 | K1 | 6300 | 9 open-source games (Bomber 2, Bombman x2, jtReversi, MobileBG, Pocket Sudoku, Bomber Spectrum, Solitaire4j, MegaBlock), folder_report | Pass, 9 of 9, 0.57 s total |
 
+| 2026-12-27 | WSL2 Ubuntu 24.04 | DCT3 `ae58fee` HLE v2, headless boot 250M steps | 3410 | NHM-2 v5.46 MCU+PPM+virgin EEPROM | Pass: standby "Telstra", Menu/Names (`docs/screenshots/dct3-3410-boot.png`) |
+| 2026-12-27 | WSL2 Ubuntu 24.04 | DCT3 `ae58fee` HLE v2 | 3210 | NSE-8 v6.00, PPM `.00A`, no EEPROM file | Pass: standby "Telstra" |
+| 2026-12-27 | WSL2 Ubuntu 24.04 | DCT3 `ae58fee` HLE v2 | 3310 | NHM-5 v6.39 + `v.1.pmm` | Pass: boots to the first-start "Time: hh:mm" prompt |
+| 2026-12-27 | WSL2 Ubuntu 24.04 | DCT3 `ae58fee` HLE v2 | 3330 | NHM-6 v4.50 + virgin EEPROM | Pass: boots to "Time: hh:mm" prompt |
+| 2026-12-27 | WSL2 Ubuntu 24.04 | DCT3 `ae58fee` HLE v2 | 2100 | NAM-2 v5.84, no EEPROM file | Fail: "CONTACT SERVICE" (engine profile is a scaffold; try `2100sharp.pmm` or the engine's factory EEPROM) |
+| 2026-12-27 | WSL2 Ubuntu 24.04 | DCT3 `ae58fee` HLE v2 | 5210 | NSM-5 v5.40 + virgin EEPROM | Fail: "CONTACT SERVICE" (engine profile is a scaffold) |
+
 ## Manual results
 
 | Date | Tester | Platform | Engine | What | Result |

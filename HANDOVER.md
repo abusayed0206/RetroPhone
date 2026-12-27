@@ -42,12 +42,12 @@ DCT3 engine source: `resources/tools/nokia-dct3-emulator` (djr-747, commit `ae58
 ## Next steps
 
 1. Continue the roadmap at the first open task (A1 was started 2026-12-27; see its status).
-2. Before D3 or S2, ask the user about building locally (WSL) or in CI.
+2. Local builds are allowed (WSL too).
 
 ## What the user decided
 
 - Commit after each small step (user, 2026-12-27). Never push unless asked.
-- Local builds: the global rule says ask first and prefer GitHub Actions. Ask before each build.
+- Local builds allowed for this project, including WSL (user, 2026-12-27).
 - Find games through the source list in [CLAUDE.md](CLAUDE.md), section 6.
 - Unclear licences are fine for test games now. The repository stays private, and the user will split
   it into a new one before publishing.
