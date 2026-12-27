@@ -68,9 +68,10 @@ Rules for ngfxe work:
 
 ## Next steps
 
-1. **P13e** in [docs/ROADMAP.md](docs/ROADMAP.md): the SUEZ serial panel, on branch `retrophone-2600c2` in
-   `resources/tools/ngfxe` (done there: P13a die, P13b power chip, P13c product skeleton, P13d flash die).
-2. Then P13f-P13j in order. Stop for the user to test after P13h (first 2600c-2 screen on ngfxe) and P13j.
+1. **P13f** in [docs/ROADMAP.md](docs/ROADMAP.md): check ngfxe's UPP DMA covers the LCD refresh, on branch
+   `retrophone-2600c2` in `resources/tools/ngfxe` (done there: P13a die, P13b power chip, P13c product skeleton,
+   P13d flash die, P13e SUEZ panel).
+2. Then P13g-P13j in order. Stop for the user to test after P13h (first 2600c-2 screen on ngfxe) and P13j.
 
 ## What the user decided
 

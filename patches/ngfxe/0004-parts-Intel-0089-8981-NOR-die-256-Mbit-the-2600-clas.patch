@@ -1,7 +1,7 @@
 From e33f3d334d25ee82de44e02df0395b5adfb2dce7 Mon Sep 17 00:00:00 2001
 From: "MD. ABU SAYED" <hello@sayed.page>
 Date: Sun, 27 Dec 2026 16:55:39 +0100
-Subject: [PATCH 4/4] parts: Intel 0089:8981 NOR die, 256 Mbit (the 2600
+Subject: [PATCH 4/5] parts: Intel 0089:8981 NOR die, 256 Mbit (the 2600
  classic's); test of a 32 MiB Intel die
 
 ---

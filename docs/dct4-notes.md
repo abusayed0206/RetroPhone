@@ -477,3 +477,13 @@ Read on the 07.60 build (`flash.plain`, disassembled with `arm-none-eabi-objdump
 - The Intel script writes `0x60, 0x03` at word `0x284B`: Intel "set read configuration register", which ngfxe models.
 - 32 MiB: the image is 19.5 MB and the ID routine writes `0x02DC0000`; the manual's "128 Mbit" is too small.
 - ngfxe `NOR_INTEL_8981` + `GEOM_256M_UNIFORM_128K` (block map [S]); test `test_nor_intel_8981_32m`.
+
+## P13e: the SUEZ panel in ngfxe (2026-12-27)
+
+- 07.60's start-up stream (our engine's log): `11 DA DB DC 11 0F 36(00) 26(04) 3A(05) 2D(00 02 04 06 08 0A 0C 0E ...)`,
+  four border clears, `2B(00 01 00 A0) 2A(00 02 00 81) 2C(FF...) 29`. Windows are 16-bit start/end pairs; RAM 132x162;
+  visible columns 2..0x81, rows 1..0xA0.
+- `hw_lcd` id read at `0x011E7232`: each of DA/DB/DC, two reads, second kept (so a dummy byte first). Id3 and Id1 are
+  then looked up in lists at `0x0185E684` that hold only `0x00FF`: nothing is refused.
+- ngfxe: `UIF+0x1A` UIFLCDCR and `+0x1C` UIFLCDTDR are these registers. Added panel `suez` (`CmdSet::SerialWide`,
+  `ram_rows` 162; the other panels keep 132), part `SUEZ` in `ngfxe-parts`, model key in the `upp` family.

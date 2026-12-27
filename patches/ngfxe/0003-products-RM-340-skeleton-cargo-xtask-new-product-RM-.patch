@@ -1,7 +1,7 @@
 From 17b060b0c12f552894d8f710250742aa32436894 Mon Sep 17 00:00:00 2001
 From: "MD. ABU SAYED" <hello@sayed.page>
 Date: Sun, 27 Dec 2026 16:52:20 +0100
-Subject: [PATCH 3/4] products: RM-340 skeleton (cargo xtask new-product
+Subject: [PATCH 3/5] products: RM-340 skeleton (cargo xtask new-product
  RM-340)
 
 ---

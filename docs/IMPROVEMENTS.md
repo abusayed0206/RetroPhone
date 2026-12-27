@@ -22,6 +22,8 @@ Open work only, most important first in each group. Remove an item when it is do
   `uemclite` backend in `ngfxe-pmic-uem` from 07.60's driver.
 - The 2600c-2's flash block map (uniform 128 KiB) and timings in ngfxe are borrowed. Read 07.60's PMM page table to
   measure the map, the way ngfxe did for the 6220.
+- ngfxe's SUEZ panel: the window commands' high bytes are ignored (07.60 sends 0); its id bytes are 0 (any passes);
+  its table holds only the start-up opcodes plus the usual sleep/display ones. The standby and sleep path is not read.
 
 ## Engine and formats
 

@@ -1,0 +1,431 @@
+From b50abeff4ea5433d08df6ec2af364f5e4eca058d Mon Sep 17 00:00:00 2001
+From: "MD. ABU SAYED" <hello@sayed.page>
+Date: Sun, 27 Dec 2026 17:01:32 +0100
+Subject: [PATCH 5/5] display: SUEZ panel (the 2600 classic's 128x160):
+ per-panel RAM rows, 16-bit window table; test of 07.60's start-up stream
+
+---
+ .../hardware/ngfxe-part-display/src/cmds.rs   | 36 +++++++++
+ .../hardware/ngfxe-part-display/src/lcd.rs    | 44 +++++++----
+ .../hardware/ngfxe-part-display/src/panel.rs  | 33 +++++++-
+ .../ngfxe-part-display/tests/parallel.rs      |  2 +-
+ .../hardware/ngfxe-part-display/tests/suez.rs | 75 +++++++++++++++++++
+ .../libs/phones/ngfxe-parts/src/panels.rs     | 16 ++++
+ .../libs/phones/ngfxe-products-upp/src/lib.rs |  1 +
+ 7 files changed, 191 insertions(+), 16 deletions(-)
+ create mode 100644 src/emulator/libs/hardware/ngfxe-part-display/tests/suez.rs
+
+diff --git a/src/emulator/libs/hardware/ngfxe-part-display/src/cmds.rs b/src/emulator/libs/hardware/ngfxe-part-display/src/cmds.rs
+index a19a549..d79e570 100644
+--- a/src/emulator/libs/hardware/ngfxe-part-display/src/cmds.rs
++++ b/src/emulator/libs/hardware/ngfxe-part-display/src/cmds.rs
+@@ -255,6 +255,38 @@ const fn inert(op: u8, name: &'static str, nargs: u8) -> CmdSpec {
+     inert(op::VND_32, "VND_32", 4), // 01 01 82 82 [C:fw]
+ ];
+ 
++/// The SUEZ's table ([`CmdSet::SerialWide`]): the opcodes RM-340 07.60's driver sends at start-up, in its order
++/// `11 DA DB DC 11 0F 36 26 3A 2D 2B 2A 2C 29` (RetroPhone's nokia-dct4 run) \[C:fw\], with the serial table's handlers
++/// but for the 16-bit window commands, plus the sleep, display and partial commands of the serial set \[S: the
++/// standby path is not read yet\].
++const SUEZ_ENTRIES: &[CmdSpec] = &[
++    l1(op::SLPIN, "SLPIN", 0, Some(lcd::h_slpin), None),
++    l1(op::SLPOUT, "SLPOUT", 0, Some(lcd::h_slpout), None),
++    l1(op::PTLON, "PTLON", 0, Some(lcd::h_ptlon), None),
++    l1(op::NORON, "NORON", 0, Some(lcd::h_noron), None),
++    l1(op::INVOFF, "INVOFF", 0, Some(lcd::h_invoff), None),
++    l1(op::INVON, "INVON", 0, Some(lcd::h_invon), None),
++    l1(op::GAMSET, "GAMSET", 1, None, Some(lcd::h_gamset)),
++    l1(op::DISPOFF, "DISPOFF", 0, Some(lcd::h_dispoff), None),
++    l1(op::DISPON, "DISPON", 0, Some(lcd::h_dispon), None),
++    l1(op::CASET, "CASET", 4, None, Some(lcd::h_caset_wide)),
++    l1(op::PASET, "PASET", 4, None, Some(lcd::h_paset_wide)),
++    l1(
++        op::RAMWR,
++        "RAMWR",
++        NARGS_STREAM,
++        Some(lcd::h_ramwr_cmd),
++        Some(lcd::h_ramwr_dat),
++    ),
++    l1(op::MADCTL, "MADCTL", 1, None, Some(lcd::h_madctl)),
++    l1(op::COLMOD, "COLMOD", 1, None, Some(lcd::h_colmod)),
++    l1(op::RDDID1, "RDDID1", 0, Some(lcd::h_rddid1), None),
++    l1(op::RDDID2, "RDDID2", 0, Some(lcd::h_rddid2), None),
++    l1(op::RDDID3, "RDDID3", 0, Some(lcd::h_rddid3), None),
++    inert(0x0F, "SUEZ_VND_0F", 0),         // after the second SLPOUT, no operand [C:fw]
++    inert(0x2D, "RGBSET", NARGS_STREAM), // the colour table: 00 02 04 06 08 0A 0C 0E ... [C:fw]
++];
++
+ /// Each opcode's entry as `1 + index` into `entries` (0: absent). Checks at compile time that no opcode appears twice
+ /// and that the entries fit the index.
+ const fn index(entries: &[CmdSpec]) -> [u8; 256] {
+@@ -277,6 +309,8 @@ const fn inert(op: u8, name: &'static str, nargs: u8) -> CmdSpec {
+ static INDEX: [u8; 256] = index(ENTRIES);
+ /// The parallel table's 256 slots.
+ static PARALLEL_INDEX: [u8; 256] = index(PARALLEL_ENTRIES);
++/// The SUEZ's table's 256 slots.
++static SUEZ_INDEX: [u8; 256] = index(SUEZ_ENTRIES);
+ 
+ /// The entry for `op` in table `set`, or `None` for an absent slot (the discovery hook).
+ #[must_use]
+@@ -284,6 +318,7 @@ pub fn cmd_spec_in(set: CmdSet, op: u8) -> Option<&'static CmdSpec> {
+     let (index, entries) = match set {
+         CmdSet::Serial => (&INDEX, ENTRIES),
+         CmdSet::Parallel => (&PARALLEL_INDEX, PARALLEL_ENTRIES),
++        CmdSet::SerialWide => (&SUEZ_INDEX, SUEZ_ENTRIES),
+     };
+     match index[usize::from(op)] {
+         0 => None,
+@@ -297,6 +332,7 @@ pub fn counts_in(set: CmdSet) -> (usize, usize) {
+     let entries = match set {
+         CmdSet::Serial => ENTRIES,
+         CmdSet::Parallel => PARALLEL_ENTRIES,
++        CmdSet::SerialWide => SUEZ_ENTRIES,
+     };
+     let l1 = entries.iter().filter(|e| e.rung == Rung::L1).count();
+     (l1, entries.len() - l1)
+diff --git a/src/emulator/libs/hardware/ngfxe-part-display/src/lcd.rs b/src/emulator/libs/hardware/ngfxe-part-display/src/lcd.rs
+index c020e4a..9b4bc1d 100644
+--- a/src/emulator/libs/hardware/ngfxe-part-display/src/lcd.rs
++++ b/src/emulator/libs/hardware/ngfxe-part-display/src/lcd.rs
+@@ -11,7 +11,7 @@
+ use ngfxe_emu_core::{Effects, Fidelity, FrameSource, ResetKind, ResultCode, Rung};
+ 
+ use crate::cmds::{CmdSpec, NARGS_STREAM, cmd_spec_in};
+-use crate::geometry::{COLMOD_12BPP, COLMOD_16BPP, LcdView, PIXEL_OFF, RAM_CELLS, RAM_H, RAM_W};
++use crate::geometry::{COLMOD_12BPP, COLMOD_16BPP, LcdView, PIXEL_OFF, RAM_W};
+ use crate::panel::PanelDesc;
+ 
+ /// The byte a panel with `dummy_read` sends before its answer \[S\]: the parallel panels' driver drops it, so nothing
+@@ -31,7 +31,7 @@ pub struct Lcd {
+ 
+     /// Controller RAM, one cell per pixel: RGB444 in the low 12 bits at COLMOD 0x03, RGB565 at 0x05. Power-on content
+     /// is 0, so a painted cell can be told apart \[S\].
+-    ram: Box<[u16; RAM_CELLS]>,
++    ram: Box<[u16]>,
+     /// The "did the glass change" probe: bumped by every painted cell, every mode that changes which rows are lit, and
+     /// every reset.
+     pub fb_generation: u64,
+@@ -153,17 +153,16 @@ impl Lcd {
+     ///
+     /// # Errors
+     ///
+-    /// [`ResultCode::ErrInval`] when the view does not fit the controller RAM (`org + size > 132` on either axis).
++    /// [`ResultCode::ErrInval`] when the view does not fit the controller RAM (`org + size` past 132 columns or past
++    /// the panel's `ram_rows`).
+     pub fn new(panel: &'static PanelDesc, view: &LcdView) -> Result<Lcd, ResultCode> {
+-        if u32::from(view.org_row) + u32::from(view.rows) > u32::from(RAM_H)
++        if u32::from(view.org_row) + u32::from(view.rows) > u32::from(panel.ram_rows)
+             || u32::from(view.org_col) + u32::from(view.cols) > u32::from(RAM_W)
++            || panel.ram_rows > 0x100
+         {
+             return Err(ResultCode::ErrInval);
+         }
+-        let ram: Box<[u16; RAM_CELLS]> = match vec![0u16; RAM_CELLS].into_boxed_slice().try_into() {
+-            Ok(b) => b,
+-            Err(_) => return Err(ResultCode::ErrNomem),
+-        };
++        let ram: Box<[u16]> = vec![0u16; usize::from(RAM_W) * usize::from(panel.ram_rows)].into_boxed_slice();
+         let mut l = Lcd {
+             panel,
+             view: *view,
+@@ -232,9 +231,9 @@ pub const fn view(&self) -> &LcdView {
+         &self.view
+     }
+ 
+-    /// The controller RAM, row-major (`page * 132 + col`).
++    /// The controller RAM, row-major (`page * 132 + col`), 132 × the panel's `ram_rows` cells.
+     #[must_use]
+-    pub fn ram(&self) -> &[u16; RAM_CELLS] {
++    pub fn ram(&self) -> &[u16] {
+         &self.ram
+     }
+ 
+@@ -248,7 +247,7 @@ pub(crate) fn set_current(&mut self, cur: Option<&'static CmdSpec>) {
+         self.cur = cur;
+     }
+ 
+-    pub(crate) fn ram_mut(&mut self) -> &mut [u16; RAM_CELLS] {
++    pub(crate) fn ram_mut(&mut self) -> &mut [u16] {
+         &mut self.ram
+     }
+ 
+@@ -295,7 +294,7 @@ fn ramwr_rewind(&mut self) {
+     fn store_pixel(&mut self, v: u16) {
+         if self.page_start > self.page_end
+             || self.col_start > self.col_end
+-            || self.wr_page >= RAM_H
++            || self.wr_page >= self.panel.ram_rows
+             || self.wr_col >= RAM_W
+         {
+             self.n_pixels_dropped = self.n_pixels_dropped.wrapping_add(1);
+@@ -362,7 +361,7 @@ fn power_on_state(&mut self) {
+         self.col_start = 0;
+         self.col_end = (RAM_W - 1) as u8;
+         self.page_start = 0;
+-        self.page_end = (RAM_H - 1) as u8;
++        self.page_end = (self.panel.ram_rows - 1) as u8;
+         self.ramwr_rewind();
+         self.rq_clear();
+         // COLMOD at power-on [S]: every driver sets it explicitly.
+@@ -495,7 +494,7 @@ pub fn peek(&self) -> (bool, u8) {
+     /// One controller cell; 0 for an address outside the RAM.
+     #[must_use]
+     pub fn ram_cell(&self, page: u16, col: u16) -> u16 {
+-        if page >= RAM_H || col >= RAM_W {
++        if page >= self.panel.ram_rows || col >= RAM_W {
+             return 0;
+         }
+         self.ram[usize::from(page) * usize::from(RAM_W) + usize::from(col)]
+@@ -728,6 +727,23 @@ pub(crate) fn h_paset(s: &mut Lcd, ix: u16, v: u8) {
+         s.page_end = v;
+     }
+ }
++// The SUEZ's window commands: start and end as 16-bit big-endian pairs [C:fw: RM-340 07.60 sends `2A 00 02 00 81`].
++// shortcut: the high bytes are ignored (every window 07.60 sends has them 0, its RAM has 162 rows); keep a high byte
++// if a driver ever sends one.
++pub(crate) fn h_caset_wide(s: &mut Lcd, ix: u16, v: u8) {
++    if ix == 1 {
++        s.col_start = v;
++    } else if ix == 3 {
++        s.col_end = v;
++    }
++}
++pub(crate) fn h_paset_wide(s: &mut Lcd, ix: u16, v: u8) {
++    if ix == 1 {
++        s.page_start = v;
++    } else if ix == 3 {
++        s.page_end = v;
++    }
++}
+ pub(crate) fn h_ramwr_cmd(s: &mut Lcd) {
+     s.ramwr_rewind();
+ }
+diff --git a/src/emulator/libs/hardware/ngfxe-part-display/src/panel.rs b/src/emulator/libs/hardware/ngfxe-part-display/src/panel.rs
+index 1635f36..15622b9 100644
+--- a/src/emulator/libs/hardware/ngfxe-part-display/src/panel.rs
++++ b/src/emulator/libs/hardware/ngfxe-part-display/src/panel.rs
+@@ -18,6 +18,8 @@ pub enum CmdSet {
+     Serial,
+     /// The parallel port's controllers: [`PARALLEL_PANELS`].
+     Parallel,
++    /// The serial link's SUEZ, whose window commands take 16-bit operands.
++    SerialWide,
+ }
+ 
+ /// One panel's behaviour on the link.
+@@ -50,10 +52,12 @@ pub struct PanelDesc {
+     pub ptl_end_exclusive: bool,
+     /// The command table its controller answers.
+     pub cmds: CmdSet,
++    /// Controller RAM rows (132 columns each): 132 for the 128 × 128 panels, 162 for the 128 × 160 SUEZ.
++    pub ram_rows: u16,
+ }
+ 
+ /// The serial link's panels, in the order `--lcd` lists them.
+-pub static PANELS: [PanelDesc; 4] = [
++pub static PANELS: [PanelDesc; 5] = [
+     // LDS172. Driver hw_lcd_color_lds172.c, LCD-TYPE id 0x16, 12 bpp (COLMOD 0x03) [C].
+     PanelDesc {
+         name: "lds172",
+@@ -80,6 +84,7 @@ pub struct PanelDesc {
+         ptl_row_offset: 4,
+         ptl_end_exclusive: true,
+         cmds: CmdSet::Serial,
++        ram_rows: 132,
+     },
+     // Samsung X4. Driver hw_lcd_color_x4.c, LCD-TYPE id 0x1A, 12 bpp [C].
+     PanelDesc {
+@@ -104,6 +109,7 @@ pub struct PanelDesc {
+         ptl_row_offset: 1,
+         ptl_end_exclusive: true,
+         cmds: CmdSet::Serial,
++        ram_rows: 132,
+     },
+     // SED15G10ITO / Epson S1D15G-class, LCD-TYPE id 0x14 [C], 12 bpp [C]. It lacks the DCS 0xDA..0xDC reads and
+     // answers nothing on this link, so hw_lcd_detect falls through to 0x14 [D]. Its Epson opcode set is not modelled;
+@@ -122,6 +128,7 @@ pub struct PanelDesc {
+         ptl_row_offset: 0,
+         ptl_end_exclusive: false,
+         cmds: CmdSet::Serial,
++        ram_rows: 132,
+     },
+     // AMAZON, hw_lcd_color_amazon.c, the 6020 only, 16 bpp (COLMOD 0x05) [C]. Its LCD-TYPE id 0x1B is a driver-type
+     // id, not an ID3 value. Its probe accepts unconditionally and its resume matchers key on ID1 in {0x10, 0x45, 0x29};
+@@ -140,6 +147,28 @@ pub struct PanelDesc {
+         ptl_row_offset: 0,
+         ptl_end_exclusive: false,
+         cmds: CmdSet::Serial,
++        ram_rows: 132,
++    },
++    // SUEZ, the 2600 classic's 128 x 160 16 bpp panel (COLMOD 0x05), on the same serial link (UIFLCDCR 0x0601041A,
++    // UIFLCDTDR 0x0601041C) [C:fw]. RM-340 07.60's hw_lcd reads each id twice and keeps the second byte (0x011E7232), so
++    // it takes a dummy byte first [D]. It traces the three ids and looks Id3 and Id1 up in two lists at 0x0185E684 that
++    // hold only 0x00FF: no byte is refused, and 0x00 is what RetroPhone's engine answered on its start-up run [S].
++    PanelDesc {
++        name: "suez",
++        id_readable: true,
++        dummy_read: true,
++        read_repeats: false,
++        id1: 0x00,
++        id2: 0x00,
++        id3: 0x00,
++        vendor_read_d4d5: false,
++        reg_d4: 0x00,
++        reg_d5: 0x00,
++        ptl_row_offset: 0,
++        ptl_end_exclusive: false,
++        cmds: CmdSet::SerialWide,
++        // the start-up clear opens rows 0..0xA1 and columns 0..0x83 [C:fw]
++        ram_rows: 162,
+     },
+ ];
+ 
+@@ -165,6 +194,7 @@ pub struct PanelDesc {
+         ptl_row_offset: 0,
+         ptl_end_exclusive: false,
+         cmds: CmdSet::Parallel,
++        ram_rows: 132,
+     },
+     // Seiko's, whose controller no document or driver names. No LCD-TYPE id either.
+     PanelDesc {
+@@ -182,6 +212,7 @@ pub struct PanelDesc {
+         ptl_row_offset: 0,
+         ptl_end_exclusive: false,
+         cmds: CmdSet::Parallel,
++        ram_rows: 132,
+     },
+ ];
+ 
+diff --git a/src/emulator/libs/hardware/ngfxe-part-display/tests/parallel.rs b/src/emulator/libs/hardware/ngfxe-part-display/tests/parallel.rs
+index 24246e7..78ca906 100644
+--- a/src/emulator/libs/hardware/ngfxe-part-display/tests/parallel.rs
++++ b/src/emulator/libs/hardware/ngfxe-part-display/tests/parallel.rs
+@@ -247,7 +247,7 @@ fn the_parallel_table_is_apart() {
+         );
+     }
+     for p in &PANELS {
+-        assert_eq!(p.cmds, CmdSet::Serial, "{}", p.name);
++        assert_ne!(p.cmds, CmdSet::Parallel, "{}", p.name);
+     }
+     for p in &PARALLEL_PANELS {
+         assert_eq!(p.cmds, CmdSet::Parallel, "{}", p.name);
+diff --git a/src/emulator/libs/hardware/ngfxe-part-display/tests/suez.rs b/src/emulator/libs/hardware/ngfxe-part-display/tests/suez.rs
+new file mode 100644
+index 0000000..d61162f
+--- /dev/null
++++ b/src/emulator/libs/hardware/ngfxe-part-display/tests/suez.rs
+@@ -0,0 +1,75 @@
++// SPDX-License-Identifier: MPL-2.0
++
++//! The SUEZ (the 2600 classic's 128 × 160 panel) driven by the command stream RM-340 07.60 sends at start-up, as
++//! RetroPhone's nokia-dct4 engine logged it: the id reads, the set-up, the four border clears and a white fill of the
++//! visible window, then DISPON.
++
++use ngfxe_emu_core::Effects;
++use ngfxe_part_display::panel::panel_by_name;
++use ngfxe_part_display::{Lcd, LcdView};
++
++/// The 2600 classic's visible window: columns 2..0x81, rows 1..0xA0 of the 132 × 162 RAM (07.60's fill window).
++const VIEW: LcdView = LcdView {
++    org_row: 1,
++    org_col: 2,
++    rows: 160,
++    cols: 128,
++};
++
++fn send(l: &mut Lcd, op: u8, params: &[u8]) {
++    l.write(false, op);
++    for &b in params {
++        l.write(true, b);
++    }
++}
++
++#[test]
++fn suez_takes_the_2600_classic_start_up_stream() {
++    let p = panel_by_name("suez").expect("the SUEZ panel");
++    let mut l = Lcd::new(p, &VIEW).unwrap();
++    assert_eq!(l.ram().len(), 132 * 162);
++    let fx = Effects::default();
++
++    // hw_lcd's id read (0x011E7232): each read command, two reads, the second kept
++    send(&mut l, 0x11, &[]);
++    for op in [0xDA, 0xDB, 0xDC] {
++        send(&mut l, op, &[]);
++        let _dummy = l.read(&fx);
++        assert_eq!(l.read(&fx), (true, 0x00), "id 0x{op:02X}");
++    }
++    send(&mut l, 0x11, &[]);
++    send(&mut l, 0x0F, &[]);
++    send(&mut l, 0x36, &[0x00]);
++    send(&mut l, 0x26, &[0x04]);
++    send(&mut l, 0x3A, &[0x05]);
++    send(&mut l, 0x2D, &[0x00, 0x02, 0x04, 0x06, 0x08, 0x0A, 0x0C, 0x0E]);
++    // the four border clears outside the visible window
++    for (rows, cols) in [
++        ([0x00, 0x00, 0x00, 0xA1], [0x00, 0x82, 0x00, 0x83]),
++        ([0x00, 0x00, 0x00, 0xA1], [0x00, 0x00, 0x00, 0x01]),
++        ([0x00, 0x00, 0x00, 0x00], [0x00, 0x00, 0x00, 0x83]),
++        ([0x00, 0xA1, 0x00, 0xA1], [0x00, 0x00, 0x00, 0x83]),
++    ] {
++        send(&mut l, 0x2B, &rows);
++        send(&mut l, 0x2A, &cols);
++        send(&mut l, 0x2C, &[0; 8]);
++    }
++    // the white start-up frame over the visible window
++    send(&mut l, 0x2B, &[0x00, 0x01, 0x00, 0xA0]);
++    send(&mut l, 0x2A, &[0x00, 0x02, 0x00, 0x81]);
++    l.write(false, 0x2C);
++    for _ in 0..128 * 160 * 2 {
++        l.write(true, 0xFF);
++    }
++    send(&mut l, 0x29, &[]);
++
++    assert_eq!(l.n_unknown_cmds, 0, "every opcode of the stream is in the SUEZ table");
++    assert_eq!(l.n_param_overrun, 0, "the window commands take four operands");
++    assert_eq!(l.ram_cell(1, 2), 0xFFFF, "the window's first cell");
++    assert_eq!(l.ram_cell(0xA0, 0x81), 0xFFFF, "its last cell");
++    assert_eq!(l.ram_cell(0, 2), 0x0000, "the row above stays clear");
++    assert_eq!(l.ram_cell(0xA1, 0x81), 0x0000, "the row below too");
++    let mut rgb = vec![0u8; 128 * 160 * 3];
++    l.render_rgb888(&mut rgb).unwrap();
++    assert!(rgb.iter().all(|&b| b == 0xFF), "the glass is white");
++}
+diff --git a/src/emulator/libs/phones/ngfxe-parts/src/panels.rs b/src/emulator/libs/phones/ngfxe-parts/src/panels.rs
+index ebe830f..26e3552 100644
+--- a/src/emulator/libs/phones/ngfxe-parts/src/panels.rs
++++ b/src/emulator/libs/phones/ngfxe-parts/src/panels.rs
+@@ -92,3 +92,19 @@
+      the frame on cells 2..129, as on the 132-cell controllers; survey:tiku-wd2 (the module 4850339, a 130 x 130 \
+      glass, 128 x 128 shown)",
+ );
++
++/// The SUEZ, the 2600 classic's 128 × 160 64K-colour panel on the 9-bit serial link (RM-340 07.60's driver names it
++/// "SUEZ"; LCD-TYPE not read). Its window commands take 16-bit operands.
++pub static SUEZ: PanelPart = PanelPart {
++    id: "suez",
++    title: "SUEZ controller panel, 128 x 160, 16 bpp (RM-340)",
++    model: Fact::c(
++        ModelKey("suez"),
++        "RM-340 07.60's start-up stream as RetroPhone's nokia-dct4 engine logged it: 11 DA DB DC 11 0F 36 26 3A(05) 2D \
++         2B 2A 2C 29, four-byte windows [C:fw]",
++    ),
++    ram: Fact::c(
++        CellSize { w: 132, h: 162 },
++        "RM-340 07.60's start-up clear opens rows 0..0xA1 and columns 0..0x83 [C:fw]",
++    ),
++};
+diff --git a/src/emulator/libs/phones/ngfxe-products-upp/src/lib.rs b/src/emulator/libs/phones/ngfxe-products-upp/src/lib.rs
+index 9daad11..10b3c07 100644
+--- a/src/emulator/libs/phones/ngfxe-products-upp/src/lib.rs
++++ b/src/emulator/libs/phones/ngfxe-products-upp/src/lib.rs
+@@ -95,6 +95,7 @@ pub mod products {
+         ModelKey("x4"),
+         ModelKey("sed15g10ito"),
+         ModelKey("amazon"),
++        ModelKey("suez"),
+         ModelKey("stv0900-3"),
+         ModelKey("helgo"),
+         ModelKey("magic"),
+-- 
+2.56.0.windows.2
+
