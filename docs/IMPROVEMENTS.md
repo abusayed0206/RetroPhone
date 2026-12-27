@@ -17,6 +17,9 @@ Open work only, most important first in each group. Remove an item when it is do
   Upstream them once the phone runs.
 - UPP8M v6.11 facts still borrowed from v3.5 (ngfxe `upp.rs`): the raw flash alias `0x09000000`, the DSP DMA local
   map, the process; the RAM is 1 MiB though the manual says 4.5 Mbit; the asic id is one of five. Check each in P13h.
+- UEMCLite v3.0 runs on ngfxe's `uemk-edge` model as a guess. UEMCLite has five power modes, not seven, and 07.60's
+  register table is not found (its driver differs from the 6610i's). If P13h stops in the power chip, write a
+  `uemclite` backend in `ngfxe-pmic-uem` from 07.60's driver.
 
 ## Engine and formats
 

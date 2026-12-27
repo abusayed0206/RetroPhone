@@ -68,11 +68,14 @@ Rules for ngfxe work:
 
 ## Next steps
 
-1. **P13b** in [docs/ROADMAP.md](docs/ROADMAP.md): the UEMCLite v3.0 companion part, on branch `retrophone-2600c2`
-   in `resources/tools/ngfxe` (P13a, the UPP8M v6.11 die, is done there: commit `0aaf6a9`).
-2. Then P13c-P13j in order. Stop for the user to test after P13h (first 2600c-2 screen on ngfxe) and P13j.
+1. **P13c** in [docs/ROADMAP.md](docs/ROADMAP.md): the RM-340 product skeleton (`cargo xtask new-product RM-340`), on
+   branch `retrophone-2600c2` in `resources/tools/ngfxe` (P13a die and P13b power chip are done there).
+2. Then P13d-P13j in order. Stop for the user to test after P13h (first 2600c-2 screen on ngfxe) and P13j.
 
 ## What the user decided
+
+- Auto mode blocks `cargo` in ngfxe until the user allows it; the user allowed it for P13b (2026-12-27). Ask
+  again if it is blocked.
 
 - Commit after each small step (user, 2026-12-27). Never push unless asked.
 - Local builds allowed for this project, including WSL (user, 2026-12-27). A GitHub runner is fine if a local

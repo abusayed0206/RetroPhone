@@ -1,0 +1,61 @@
+From 329ea7734b2ac079f866d26ccb60335f1a6e5938 Mon Sep 17 00:00:00 2001
+From: "MD. ABU SAYED" <hello@sayed.page>
+Date: Sun, 27 Dec 2026 16:43:48 +0100
+Subject: [PATCH 2/2] parts: UEMCLite v3.0 (the 2600 classic's), answered by
+ uemk-edge as a choice
+
+---
+ .../libs/phones/ngfxe-parts/src/uem.rs        | 40 +++++++++++++++++++
+ 1 file changed, 40 insertions(+)
+
+diff --git a/src/emulator/libs/phones/ngfxe-parts/src/uem.rs b/src/emulator/libs/phones/ngfxe-parts/src/uem.rs
+index c76c150..e34f86f 100644
+--- a/src/emulator/libs/phones/ngfxe-parts/src/uem.rs
++++ b/src/emulator/libs/phones/ngfxe-parts/src/uem.rs
+@@ -270,3 +270,43 @@
+         ),
+     }),
+ };
++
++/// UEMCLite v3.0 "WD ENA", the 2600 classic's companion (schematic D2200 `UEMCLITE_V3_0_WD_ENA`).
++///
++/// Answered by the UEMK_EDGE register model as a choice, not a measurement \[S\]: UEMCLite has five power modes, not
++/// the seven-mode family's (`ngfxe-pmic-uem`'s backend notes), so it may need its own model. What backs the choice: the
++/// RM-340 07.60 build addresses it at CBUS device 1, and its power-up self-tests pass against the UEMK's register file
++/// and loops in RetroPhone's own DCT4 engine (start-up reason `MTC_NORMAL`). Its `uem_bits[]` is not where the
++/// `dct4_uem` landmarks look: neither table load resolves in 07.60, and the 6610i's 37 rows appear nowhere in it.
++pub static UEMCLITE_3_0: CompanionPart = CompanionPart {
++    id: "uemclite-3.0",
++    title: "UEMCLite v3.0 WD ENA",
++    nokia_code: Fact::Candidates {
++        values: &[
++            (4_376_573, Ev::u("hardware.yaml uemclite: 4376521 and 4376573, which is v3.0 unread")),
++            (4_376_521, Ev::u("hardware.yaml uemclite (the other of the two codes)")),
++        ],
++        chosen: 0,
++    },
++    model: Fact::s(
++        ModelKey("uemk-edge"),
++        "RM-340 07.60's power-up self-tests pass against the UEMK's register file and loops in RetroPhone's nokia-dct4 \
++         engine [C:run]; UEMCLite's five power modes may need a model of its own (ngfxe-pmic-uem backend notes) [U]",
++    ),
++    facts: CompanionFacts::Uem(UemFacts {
++        cbus_device: Fact::c(
++            1,
++            "RM-340 07.60 in RetroPhone's nokia-dct4 engine: every UEM transfer (registers 0, 0x1A, 0x1F, writes \
++             0x09-0x1B) goes to CBUS device 1 [C:run]",
++        ),
++        adc_channels: Fact::s(14, "the UEMK's slot count, borrowed: the 07.60 A/D driver is not read"),
++        adc_bits: Fact::s(10, "the UEMK's width, borrowed; prior:work: the family's 10-bit slow ADC"),
++        loops: Fact::Known(
++            &SELFTEST_LOOPS_UEMK,
++            Ev::d(
++                "RM-340 07.60's power-up loop tests pass against these loops in RetroPhone's nokia-dct4 engine \
++                 (MTC_NORMAL) [C:run]; the enables as the UEMK's [D]",
++            ),
++        ),
++    }),
++};
+-- 
+2.56.0.windows.2
+

@@ -461,3 +461,11 @@ Read on the 07.60 build (`flash.plain`, disassembled with `arm-none-eabi-objdump
   All five ids pass the gate; the model uses `0x3161`.
 - hw_mdi's DSP bank table at `0x01860E64` is v3's, row for row.
 - ngfxe branch `retrophone-2600c2` commit `0aaf6a9`; patch in `patches/ngfxe/`.
+
+## P13b: UEMCLite v3.0 in ngfxe (2026-12-27)
+
+- ngfxe's `dct4_uem` landmarks (masked SHA-256 of `hw_uem_read`'s table load) find the 6610i 04.20's `uem_bits[]` at
+  `0x015CA7E0` (load at `0x0134DE60`), but nothing in the 2600c-2 07.60; the 6610i's 37 rows (4 bytes each) appear
+  nowhere in 07.60. Its UEM driver differs. Script: a 30-line Python matcher over the published hashes.
+- Strings in 07.60: `ST_UEM_CBUS_IF_TEST`, `Reset, ctsi.CTSIARR, uem.UEMStatusR`; no UEMCLite name.
+- So `UEMCLITE_3_0` names `uemk-edge` as a choice [S], CBUS device 1 and the UEMK loops from our engine's run.
