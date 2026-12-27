@@ -170,6 +170,7 @@ PASS does not prove the picture is right, so look at new games in the app too.
 | 2026-12-27 | Windows 11, ngfxe 0.4.2 CLI | ngfxe identify + run | 2600c-2 RM-340 07.60 (flash.plain) | `identify`, `run` | identify pass; run refused: no RM-340 board (missing UPP8M v6.11, UEMCLite, SUEZ panel, 8981 flash) |
 | 2026-12-27 | Windows 11, ngfxe `retrophone-2600c2` `0aaf6a9` | ngfxe tests + `xtask new-product --dry-run` | 2600c-2 RM-340 | P13a: UPP8M v6.11 die | Pass: `ngfxe-node-upp` capabilities, `ngfxe-assembly` capabilities (3), `ngfxe-parts` clippy; dry run now accepts the die, names only UEMCLite v3.0. No run yet (no board) |
 | 2026-12-27 | Windows 11, ngfxe `retrophone-2600c2` | `ngfxe-parts` tests + clippy, `xtask new-product --dry-run` | 2600c-2 RM-340 | P13b: UEMCLite v3.0 part | Pass (compiles, clippy clean). Dry run still names the chip (it matches model keys by name only). No run yet |
+| 2026-12-27 | Windows 11, ngfxe `retrophone-2600c2` | `cargo check` products-upp + cli; `cargo test` products-upp + catalogue | 2600c-2 RM-340 | P13c: empty product `products/rm340/` | Pass: check clean, 154 tests pass (1 ignored). No board, so no run yet |
 
 ## Manual results
 

@@ -68,9 +68,9 @@ Rules for ngfxe work:
 
 ## Next steps
 
-1. **P13c** in [docs/ROADMAP.md](docs/ROADMAP.md): the RM-340 product skeleton (`cargo xtask new-product RM-340`), on
-   branch `retrophone-2600c2` in `resources/tools/ngfxe` (P13a die and P13b power chip are done there).
-2. Then P13d-P13j in order. Stop for the user to test after P13h (first 2600c-2 screen on ngfxe) and P13j.
+1. **P13d** in [docs/ROADMAP.md](docs/ROADMAP.md): the Intel 0089:8981 flash part, on branch `retrophone-2600c2` in
+   `resources/tools/ngfxe` (P13a die, P13b power chip, P13c product skeleton `products/rm340/` are done there).
+2. Then P13e-P13j in order. Stop for the user to test after P13h (first 2600c-2 screen on ngfxe) and P13j.
 
 ## What the user decided
 
