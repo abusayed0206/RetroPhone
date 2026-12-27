@@ -158,6 +158,8 @@ PASS does not prove the picture is right, so look at new games in the app too.
 | 2026-12-27 | Windows 11, Python 3 + Unicorn 2.1.4 | tools/dct4_probe.py with CBUS, clock, timer, ROM stand-ins | 3100 | descrambled `rh19__06.110` + raw alias | Progress: "HW init done, entering main()", OS starts, stops at `hw_call_timer.c` 288 assertion after about 1.5 billion instructions |
 | 2026-12-27 | Windows 11, Python 3 | tools/dct4_crypt.py (own port) + dct4_prepare.py | 3100 | `rh19__06.110`, `.11a`-`.11w` | Pass: self-test; same keys (0x9218, 0x19ED) and byte-identical to nokia-recomp in all 338 + 58 blocks; only the uncovered gap 0x2C-0x63 differs (0xFF vs 0) |
 | 2026-12-27 | Windows 11, Python 3 + Unicorn 2.1.4 | tools/dct4_probe.py + clock mode, Intel flash (ID, CFI, program, erase) | 3100 | descrambled `rh19__06.110` + raw alias | Progress: passes call timer, flash ID and configuration; settings storage writes 220 words; then the firmware enters its power-off routine (waits on UEM reg 0x1F bit 1) |
+| 2026-12-27 | Windows 11, Python 3 | tools/firmware_index.py, dct4_prepare.py | 2760, 2626, 2610, 1208 | user download (firmware.center) | Pass: 210 archives indexed; four phones extracted and descrambled (model strings found) |
+| 2026-12-27 | Windows 11, Python 3 + Unicorn | tools/dct4_probe.py (`--flash-id 0020:8804`, UEM power key, ADC 0x200) | 2626 RM-291 v06.81 | `flash.plain` + `flash.raw` | Progress: main(), LCD recognized, power-on reason and battery check pass, OS heap running; run stopped by hand after ~25 min (too slow) |
 
 ## Manual results
 

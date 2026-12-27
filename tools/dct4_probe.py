@@ -12,6 +12,10 @@ usage: .venv/Scripts/python tools/dct4_probe.py <mcu.plain> [options]
   --value ADDR=V    hardware register: reads always return V (repeatable)
   --ram ADDR=SIZE   map extra RAM (repeatable)
   --break ADDR      stop when execution reaches ADDR (repeatable) and report the registers
+  --flash-id M:D[:W2[:W3]]  flash ID words in hex (default 0089:8808); e.g. 2626: 0020:8804
+  --uem REG=VALUE   UEM register value at power-on (repeatable; default 0x1F=0x2: power key held)
+  --adc VALUE       UEM ADC result for every channel (default 0x200)
+  --code-end ADDR   end of the MCU code (dct4_prepare.py prints it); flash above is the data device
   --dump FILE       at the stop, write internal RAM (0x0-0xFFFFF) to FILE
   --strict-rom      stop at a ROM function that has no stand-in (default: return 0 and go on)
   --trace           print every hardware access, not only the first of each
@@ -43,7 +47,7 @@ MMIO_EXTRA = [(0x0510_0000, 0x0010_0000)]  # read-modify-write of 0x05100002 bit
 # Debug trace port: firmware printf writes bytes to 0x0400_0000 + channel << 16 (found 2026-12-27).
 TRACE, TRACE_SIZE = 0x0400_0000, 0x0100_0000
 POLL_LIMIT = 200_000
-FLASH_DATA = 0x0168_0000  # first data range in the MCU file header; below it is code
+FLASH_DATA = 0x0168_0000  # default code/data boundary (3100); --code-end moves it to the end of the MCU
 # CFI answers (word address -> value): 'QRY', P = 0x39 at word 0x15, then Intel 'PRI' at P and the word the
 # firmware keeps as flash configuration at P + 0x3D. 0x701E matches hw_conf.c table entry 12 (0x01535AD0).
 FLASH_CFI = {0x10: 0x51, 0x11: 0x52, 0x12: 0x59, 0x15: 0x39, 0x39: 0x50, 0x3A: 0x52, 0x3B: 0x49,
@@ -58,6 +62,13 @@ BUILTIN_SETS = {
 CTSI = 0x0601_0000   # reset/clock control block (hw_reset_generate writes +0; clock mode in +2 bits 3-6)
 TIMER_STEP = 256     # counter ticks per read; bigger -> smaller calibrated delay scale
 TIMER = 0x0601_0100  # timer block; +0x12 is a 16-bit down-counter (delay calibration at 0x0129C7B8)
+# UEM registers at power-on (CBUS device 1). Reg 0x1F bit 1 is the power key line: it decides the
+# power-on reason (2626 0x01220C3C via field 0x1F0002) and without it the firmware powers off (0x0109A26A).
+UEM_START = {0x1F: 0x0002}
+# UEM ADC: the firmware writes channel + start to reg 0x19 and reads the result in reg 0x1A. 0xFFFF read
+# as "no battery" (battery check 0x0129D99C returns 2 -> power off). shortcut: one mid-scale value for
+# every channel until the channels are decoded.
+UEM_ADC_REG, UEM_ADC_VALUE = 0x1A, 0x0200
 CBUS = 0x0601_0400  # CBUS controller (serial bus to UEM); layout from hw_cbus.c at 0x0129BD90 in 3100 v6.11  # same register read this many times from the same PC: stuck polling
 
 
@@ -103,7 +114,7 @@ class FlashChip:
         def read(uc, offset, size, user):
             if self.mode == 'id':
                 word = (offset >> 1) & 0xFF
-                v = FLASH_ID[word] if word < 2 else 0
+                v = FLASH_ID[word] if word < len(FLASH_ID) else 0
             elif self.mode == 'cfi':
                 v = FLASH_CFI.get((offset >> 1) & 0xFF, 0)
             elif self.mode == 'status':
@@ -166,15 +177,23 @@ class Probe:
         self.sets = {**BUILTIN_SETS, **dict(args.set)}  # address -> bits forced on in reads
         self.values = dict(args.value) # address -> fixed read value
         self.seen = collections.OrderedDict()  # (kind, addr) -> [count, first pc, first value]
-        self.polls = collections.Counter()
+        self.poll_key, self.poll_run = None, 0
+        self.timer_reads = 0
         self.timer_count = 0  # multiples of TIMER_STEP, so it can equal a compare value of 0
         self.cbus_cmd = 0                    # last value written to CBUS + 0x22
         self.cbus_regs = collections.defaultdict(int)  # (device, register) -> value on the far side
+        for reg, value in {**UEM_START, **dict(args.uem)}.items():
+            self.cbus_regs[(1, reg)] = value
         self.cbus_log = []
         self.cbus_reads = collections.Counter()
         self.stop_reason = None
         self.steps = 0
 
+        global FLASH_DATA, FLASH_ID
+        if getattr(args, 'flash_id', None):
+            FLASH_ID = tuple(int(x, 16) for x in args.flash_id.split(':'))
+        if getattr(args, 'code_end', None):
+            FLASH_DATA = (args.code_end + 0xFFFF) & ~0xFFFF  # data part starts after the MCU code
         uc = self.uc = Uc(UC_ARCH_ARM, UC_MODE_ARM | UC_MODE_BIG_ENDIAN)
         uc.ctl_set_cpu_model(UC_CPU_ARM_926)  # ARMv5 superset of the ARM7TDMI's ARMv4T
         # Big-endian ARMv4 code and data in Unicorn need SCTLR.B (bit 7) and the CPSR E bit; with B
@@ -237,6 +256,7 @@ class Probe:
             print(f'  {kind:5} {addr:#010x} size {size} value {value:#x} pc {self.pc():#010x}')
 
     def on_write(self, uc, access, addr, size, value, user):
+        self.poll_key = None
         if addr == CTSI + 2 and not value & 0x78:
             # shortcut: bits 3-6 hold the clock mode (setter 0x0129C6A2 writes them read-modify-write);
             # a plain control write such as 0x2 (0x0129D98E) must not clear them. Real semantics unknown.
@@ -248,6 +268,8 @@ class Probe:
             if value & 0x100:  # read: the answer appears in +0x24 (high) and +0x26 (low)
                 dev_reg = ((value >> 5) & 7, value & 0x1F)
                 v = self.cbus_regs[dev_reg]
+                if dev_reg == (1, UEM_ADC_REG):
+                    v = self.args.adc if getattr(self.args, 'adc', None) is not None else UEM_ADC_VALUE
                 self.regs[CBUS + 0x24], self.regs[CBUS + 0x26] = v >> 16, v & 0xFFFF
                 self.cbus_log.append(('read', *dev_reg, v, self.pc()))
                 self.cbus_reads[dev_reg] += 1
@@ -272,7 +294,10 @@ class Probe:
         v = self.values.get(addr, self.regs.get(addr, 0) | self.sets.get(addr, 0))
         if addr == TIMER + 0x12:
             # shortcut: ticks once per read, not with elapsed time; replace with a cycle-based timer in N6
-            self.timer_count = (self.timer_count - TIMER_STEP) & 0xFFFF
+            # Ticks on every third read: firmware reads it twice and needs both reads to agree (2626, 0x010992CE).
+            self.timer_reads += 1
+            if self.timer_reads % 3 == 0:
+                self.timer_count = (self.timer_count - TIMER_STEP) & 0xFFFF
             v = self.timer_count
         if addr == CBUS + 0x22:
             v |= 0x400  # bit 10: transfer finished (the firmware polls it before every transfer)
@@ -280,8 +305,10 @@ class Probe:
         uc.mem_write(addr, v.to_bytes(size, 'big'))
         self.note('read', addr, size, v)
         key = (self.pc(), addr)
-        self.polls[key] += 1
-        if self.polls[key] == POLL_LIMIT:
+        # Only an unbroken run of the same read counts as polling (any other access resets it).
+        self.poll_run = self.poll_run + 1 if key == self.poll_key else 1
+        self.poll_key = key
+        if self.poll_run == POLL_LIMIT:
             self.stop_reason = f'polling {addr:#010x} at pc {self.pc():#010x} (last value {v:#x})'
             uc.emu_stop()
 
@@ -398,7 +425,7 @@ def self_test():
                        0xEAFFFFFE)  # b .  (stay here)
     with tempfile.NamedTemporaryFile(delete=False) as f:
         f.write(b'\xff' * 0x100 + code)
-    args = argparse.Namespace(mcu=f.name, raw=None, ram=[], strict_rom=False, brk=[], start=FLASH + 0x100, max=1000, set=[], value=[], trace=False)
+    args = argparse.Namespace(mcu=f.name, raw=None, ram=[], strict_rom=False, brk=[], uem=[], start=FLASH + 0x100, max=1000, set=[], value=[], trace=False)
     p = Probe(args)
     p.run()
     os.unlink(f.name)
@@ -427,6 +454,10 @@ def main():
     ap.add_argument('--value', type=rule, action='append', default=[])
     ap.add_argument('--ram', type=rule, action='append', default=[])
     ap.add_argument('--dump')
+    ap.add_argument('--code-end', type=num)
+    ap.add_argument('--flash-id')
+    ap.add_argument('--uem', type=rule, action='append', default=[])
+    ap.add_argument('--adc', type=num)
     ap.add_argument('--break', dest='brk', type=num, action='append', default=[])
     ap.add_argument('--strict-rom', action='store_true')
     ap.add_argument('--trace', action='store_true')

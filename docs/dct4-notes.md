@@ -176,3 +176,47 @@ Current stop: the firmware runs `main()`, writes its settings, then calls the po
 likely finds no valid power-on reason in the UEM (power key, charger, alarm). Next: find the power-on
 reason check (caller chain `0x012D4E84` → `0x0129D7FA`) and model the UEM status registers so the phone
 believes the power key was pressed.
+
+## New firmware and the 2626 stand-in (2026-12-27)
+
+The user downloaded 212 Nokia firmware archives into `resources/firmware/firmware.center/` (7.8 GB).
+`tools/firmware_index.py` lists them in `resources/firmware/INDEX.md` (129 phones; kinds: WinTesla
+split, Care Suite `.mcusw`, Phoenix `.exe`, BB5 `.fpsx`). The download is incomplete: 204 of 416 manifest
+files are missing, all with a letter after the model number (`2600c`, `6230i`, `3120c`, `E71`, …),
+including both 2600c versions (RM-340 v05.61 and v06.82). The user needs to fetch those.
+
+Closest relatives of the 2600c-2, extracted to `resources/firmware/extracted/` and prepared into
+`resources/firmware/DCT4_unpacked/` (all `A2` format, descrambled by `tools/dct4_crypt.py`):
+
+| Phone | Key | Strings | Fit |
+| --- | --- | --- | --- |
+| 2626 RM-291 v06.81 | MCU 0xC979 | Nokia2626, MIDP-2.0, `hw_*.c`, **UEMCLITE** | best stand-in (same power chip as the 2600c) |
+| 2610 RH-86 v07.11 | MCU 0x1678 | Nokia2610, MIDP-2.0, **UEMCLITE** | near-identical to the 2626 |
+| 2760 RM-258 v06.82 | MCU 0x8A1B | Nokia2760, TIKU | same versions as the 2600c (05.61/06.82) but TIKU |
+| 1208 RH-105 v05.80 | MCU 0x1B85 | UPP8M ids, TIKU | the PoC||GTFO phone |
+
+2626 probe command (log `docs/dct4-probe-2626.txt`):
+
+```
+.venv/Scripts/python tools/dct4_probe.py resources/firmware/DCT4_unpacked/2626_RM-291_06.81/flash.plain \
+  --raw resources/firmware/DCT4_unpacked/2626_RM-291_06.81/flash.raw --code-end 0x1897154 \
+  --flash-id 0020:8804 --ram 0x07000000=0x100000 --ram 0x00700000=0x100000 --max 1500000000
+```
+
+What the 2626 needed beyond the 3100 models:
+
+- Code goes up to `0x01897154`, so the flash data device starts after the MCU (`--code-end`).
+- The timer must read the same value twice in a row (`0x010992CE`): counter now ticks every third read.
+- Flash table (`0x010BCD04`): Samsung EC:22F8/22E8/2404, Spansion 01:2C7E/327E, ST 20:8804, third word
+  wildcard. ST `0020:8804` (Intel command set) passes.
+- Power-on reason (`0x0109A332`): bit 0 = power key = UEM reg 0x1F bit 1 (field `0x1F0002`, read in
+  `0x01220C3C`); without it the firmware powers off. Probe starts UEM with reg 0x1F = 0x0002.
+- Battery check (`0x0129D99C`): ADC via UEM reg 0x19 (channel/start) → reg 0x1A (result); 0xFFFF meant
+  "no battery" → power off. Probe answers 0x200 for every channel.
+
+Boot log now: `Reset … UEMStatusR` → `HW init done, entering main().` → `AMAZON (ELBE, NAXOS) LCD
+recognized` → `Warning: 'malloc' called instead of os_block_alloc` (OS heap running).
+
+Open: the ROM block-decrypt stand-in (0x84000E) is called ~200,000 times; the firmware probably retries a
+security check. The probe runs about 1 million instructions per second, so long boots take tens of
+minutes; P9 (fast engine) matters before the screen work.

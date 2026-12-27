@@ -7,7 +7,9 @@ each language pack are descrambled with dct4_crypt.py. Content images (.image_*,
 through as raw flat images for now.
 
 usage: dct4_prepare.py <firmware-dir> <out-dir>
-Writes <out-dir>/mcu.plain, mcu.raw, ppm_<name>.plain and prints the probe command.
+Writes <out-dir>/mcu.plain, mcu.raw, ppm_<name>.plain, and flash.plain / flash.raw: one image from
+0x01000000 with the MCU, one language pack (the first by name) and the content image at their own
+addresses. Prints the probe command.
 """
 import os, sys
 
@@ -21,6 +23,7 @@ def main(argv):
     src, out = argv
     os.makedirs(out, exist_ok=True)
     mcu = None
+    parts = []  # (base, plain, raw, kind) for the combined image
     for name in sorted(os.listdir(src)):
         path = os.path.join(src, name)
         if not os.path.isfile(path):
@@ -37,6 +40,7 @@ def main(argv):
         low = name.lower()
         if 'image' in low or 'ucp' in low:
             open(os.path.join(out, f'content_{name}.raw'), 'wb').write(raw)
+            parts.append((base, raw, raw, 'content'))
             print(f'content {name}: {base:#010x}, {len(raw)} bytes (kept raw)')
             continue
         is_mcu = base == dct4_crypt.FLASH
@@ -48,12 +52,26 @@ def main(argv):
             mcu = name
             open(os.path.join(out, 'mcu.plain'), 'wb').write(plain)
             open(os.path.join(out, 'mcu.raw'), 'wb').write(raw)
+            parts.append((base, plain, raw, 'mcu'))
         else:
             open(os.path.join(out, f'ppm_{name}.plain'), 'wb').write(plain)
+            if not any(k == 'ppm' for *_, k in parts):
+                parts.append((base, plain, raw, 'ppm'))
         print(f"{'MCU' if is_mcu else 'PPM'} {name}: {base:#010x}-{base + len(plain):#010x}, key {key:#06x}")
     if not mcu:
         sys.exit('no MCU image (file starting 0xA2 at 0x01000000) found')
-    print(f'\nnext: .venv/Scripts/python tools/dct4_probe.py {out}/mcu.plain --raw {out}/mcu.raw '
+    end = max(b + len(p) for b, p, _, _ in parts)
+    flat_plain = bytearray(b'\xff' * (end - dct4_crypt.FLASH))
+    flat_raw = bytearray(flat_plain)
+    for b, p, r, _ in parts:
+        flat_plain[b - dct4_crypt.FLASH:b - dct4_crypt.FLASH + len(p)] = p
+        flat_raw[b - dct4_crypt.FLASH:b - dct4_crypt.FLASH + len(r)] = r
+    open(os.path.join(out, 'flash.plain'), 'wb').write(flat_plain)
+    open(os.path.join(out, 'flash.raw'), 'wb').write(flat_raw)
+    mcu_end = next(b + len(p) for b, p, _, k in parts if k == 'mcu')
+    open(os.path.join(out, 'mcu_end.txt'), 'w').write(f'{mcu_end:#x}\n')
+    print(f'flash image 0x01000000-{end:#010x} ({", ".join(k for *_, k in parts)}); MCU ends {mcu_end:#010x}')
+    print(f'\nnext: .venv/Scripts/python tools/dct4_probe.py {out}/flash.plain --raw {out}/flash.raw --code-end {mcu_end:#x} '
           f'--ram 0x07000000=0x100000 --ram 0x00700000=0x100000')
 
 

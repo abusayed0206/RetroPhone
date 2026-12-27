@@ -36,7 +36,7 @@ Symbian/N-Gage titles are empty.
 ## Plan (2026-12-27)
 
 Desktop only. Boot real phones inside the app, phone and game categories, a `.jar` installer.
-**Work from [docs/ROADMAP.md](docs/ROADMAP.md)**, section "Priority now": the user wants the **Nokia 2600c-2** (RM-340) booting first (tasks P1-P9). P1-P2 and P6 done; P3 waits for the user's firmware files; next P6b (UEM power-on reason, on the 3100), see the end of `docs/dct4-notes.md`.
+**Work from [docs/ROADMAP.md](docs/ROADMAP.md)**, section "Priority now": the user wants the **Nokia 2600c-2** (RM-340) booting first (tasks P1-P9). P1-P2, P6, P6b done. P3: the user's firmware.center download (`resources/firmware/firmware.center`, index `resources/firmware/INDEX.md`) lacks the 2600c, so the **2626 (RM-291)** is the stand-in (P3b). Next P6c. See the end of `docs/dct4-notes.md`.
 DCT3 engine source: `resources/tools/nokia-dct3-emulator` (djr-747, commit `ae58fee`).
 
 ## Next steps
