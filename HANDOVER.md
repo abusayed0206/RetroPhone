@@ -41,7 +41,7 @@ DCT3 engine source: `resources/tools/nokia-dct3-emulator` (djr-747, commit `ae58
 
 ## Next steps
 
-1. Continue the roadmap at the first open task. Done so far: D1, D2, D3 (user confirmed 3410 and 3310 run live in WSLg), A1, A2, D4 (`tools/dct3-host`, built in WSL at `/root/dct3/host-lto/dct3-host`). D5-D10 (DCT3 inside the app) are parked by the user. Next: stage N in the roadmap, N1, N2 done (`tools/dpc.py`, `tools/dct4_unpack.py`; 23 DCT4 phones have firmware in `resources/firmware/DCT4_unpacked`). Next N3: decode the `A2` file header of the 3100 MCU image.
+1. Continue the roadmap at the first open task. Done so far: D1, D2, D3 (user confirmed 3410 and 3310 run live in WSLg), A1, A2, D4 (`tools/dct3-host`, built in WSL at `/root/dct3/host-lto/dct3-host`). D5-D10 (DCT3 inside the app) are parked by the user. Next: stage N in the roadmap, N1, N2 done (`tools/dpc.py`, `tools/dct4_unpack.py`; 23 DCT4 phones have firmware in `resources/firmware/DCT4_unpacked`). N3 in progress: file format decoded (`tools/dct4_flash.py`), but the MCU code is scrambled. Running nokia-recomp's `dct4decrypt.py` (MIT, cloned from GitHub) was blocked by the permission check on 2026-12-27; the user must allow it, or we write our own descrambler from g3gg0's description. See `docs/dct4-notes.md`.
 2. Local builds are allowed (WSL too).
 
 ## What the user decided

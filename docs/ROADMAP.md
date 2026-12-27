@@ -181,7 +181,7 @@ No MCU (update or content-only packages): NHL-4U 13.1, NHM-7 (8310), NPL-5 18.1,
 RH-30 17.1, RM-13 153.1, RM-17 5.10/5.20, RM-37 7.1/7.2, RM-72 134.1/134.2, NPM-9 (6510).
 Not InstallShield, unpacker needed: RH-18 (1100), RM-104 (5140i) x2, RM-4.
 
-| N3 | Read the 3100 MCU image: format (WinTesla records?), load address, entry point, Thumb/ARM | N1 | notes in `docs/dct4-notes.md` | todo |
+| N3 | Read the 3100 MCU image: format (WinTesla records?), load address, entry point, Thumb/ARM | N1 | notes in `docs/dct4-notes.md` | in progress: file format done (`tools/dct4_flash.py`); the code is scrambled. Next: descramble (algorithm public, see notes), then find the reset entry |
 | N4 | `dct4-probe`: run the MCU image on the DCT3 engine's ARM core (`src/core/dct3_core.h` takes I/O hooks) and log every hardware register access until it stops | N3 | log of the first registers touched and where boot halts | todo |
 | N5 | Map the hardware from N4: UPP ASIC timers, interrupts, keypad, LCD controller, CCONT/UEM power chip. Reuse public DCT4 notes (Blacksphere, Nokix, osmocom list) | N4 | each register group named in `docs/dct4-notes.md` | todo |
 | N6 | Fake each peripheral just enough to pass boot, one at a time | N5 | boot reaches the first LCD write | todo |
