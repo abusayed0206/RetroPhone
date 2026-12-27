@@ -46,8 +46,8 @@ Engine notes:
 
 | ID | Task | Needs | Done when | Status |
 | --- | --- | --- | --- | --- |
-| D1 | Settle the DCT3 licence: read every licence header and `third_party/` notice; write the result here | — | this file names the licence of each part | todo |
-| D2 | Find which of our files the engine accepts: read its flash loader (`src/hw/flash`, launcher in `run`) and the `.fls` format | — | notes here say which file to pass for each pack | todo |
+| D1 | Settle the DCT3 licence: read every licence header and `third_party/` notice; write the result here | — | this file names the licence of each part | done 2026-12-27, see notes |
+| D2 | Find which of our files the engine accepts: read its flash loader (`src/hw/flash`, launcher in `run`) and the `.fls` format | — | notes here say which file to pass for each pack | done 2026-12-27, see notes |
 | D3 | **Ask the user**, then build the stock SDL app in WSL (`make gui`) and boot our 3310 (v6.39) and 3410 (v5.46) | D2 | screenshot of the standby screen recorded in TESTING.md | todo |
 | D4 | Write `dct3-host`: a headless C program from `src/web/main.c` minus Emscripten. Protocol on stdin/stdout: `key <code> <down>`, `run <ms>`, reply = 84×48 (or model size) bitmap + buzzer events | D3 | runs in WSL; a script boots the 3310 and saves a PNG of standby | todo |
 | D5 | Build `dct3-host` for Windows (MSYS2 clang or MinGW; drop OpenSSL/network parts behind the engine's own flags) | D4 | `dct3-host.exe` boots the 3310 on Windows | todo |
@@ -56,6 +56,36 @@ Engine notes:
 | D8 | Buzzer sound through the existing audio output | D7 | manual: ringtone plays | todo |
 | D9 | Save and resume: the engine's machine snapshot plus NVRAM, kept per phone | D6 | close and reopen resumes the same screen | todo |
 | D10 | Add 2100, 3210, 3330, 5210 profiles | D7 | each boots to standby; TESTING.md row per phone | todo |
+
+### D1 result: licences in the DCT3 engine
+
+- Project code: GPL v2 text in `LICENSE`, plus an OpenSSL linking permission from the author. The
+  README says "GPLv2" and calls the combined-binary review "open". Three files say
+  `GPL-2.0-or-later`. Treat the whole engine as **GPL-2.0-only**, which cannot share a binary with
+  Kilox (GPL-3.0-only). Decision: separate program (`dct3-host`). Our app talks to it only through pipes.
+- Parts in `third_party/`: mGBA ARM core MPL-2.0; jsmn, klib, quicly MIT; GSM 06.10 codec
+  (`gsm610/COPYRIGHT`, TU Berlin permissive); stb public domain/MIT; OpenSSL Apache-2.0 and picotls
+  MIT (networking only). The C54x DSP interpreter (`src/lib/c54`) is GPL-2 (credited to QEMU
+  Calypso / bbaranoff).
+- `dct3-host` must ship with its source and these notices.
+
+### D2 result: which files to pass
+
+The engine (`tools/boot_trace.c`, `fw_load`) reads WinTesla FIASCO files directly: records start with
+`0x0B`, a 24-bit big-endian address, a checksum byte, a 24-bit big-endian length and a header checksum.
+So no assembly step is needed. Knobs (from `tools/boot_trace_config.c`): firmware path = MCU, `PPM=`,
+`EEPROM=`, `MODEL=`. The engine's `tools/fls_assemble.py` is mentioned but not in the repo.
+
+| Phone | MCU (path) | `PPM=` | `EEPROM=` | Engine-tested version? |
+| --- | --- | --- | --- | --- |
+| 2100 NAM-2 | `NAM205.840` | `NAM205.84E` | none (flash NVRAM; `2100sharp.pmm` is 2 MB, check) | yes, v5.84 |
+| 3210 NSE-8 | `NSE8NX06.000` | one of `NSE8NX06.00A`…`.00Y` (language packs) | none (I²C EEPROM, built-in factory settings) | yes, v6.00 |
+| 3310 NHM-5 | `NHM5NY06.390` | `NHM5NY06.39E` | `v.1.pmm` or `v.2.pmm` | no (engine pins v5.79; v6.39 appears as `3310v6` custom) |
+| 3330 NHM-6 | `NHM6NX04.500` | `NHM6NX04.50E` | `3330 virgin eeprom.pmm` | yes, v4.50 |
+| 3410 NHM-2 | `NHM2NX05.460` | `NHM2NX05.46E` | `3410 virgin eeprom.pmm` | yes, v5.46 (profile names these exact files) |
+| 5210 NSM-5 | `nsm5_5.400` | `nsm5_5.40e` | `5210 virgin eeprom.pmm` | yes, v5.40 |
+
+Checked from headers: `NHM5NY06.390` starts at 0x200000 (MCU), `NHM5NY06.39E` at 0x340000 (PPM).
 
 ## Stage S: Symbian phones boot in the app (EKA2L1)
 
