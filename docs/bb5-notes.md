@@ -1,4 +1,6 @@
-# BB5 Series 40 notes (2600 classic first)
+# BB5 Series 40 notes (2700 classic first)
+
+The 2600 classic turned out to be DCT4 (UPP8M); its notes are in `docs/dct4-notes.md`.
 
 Facts for running newer Series 40 phones. Each line names its source. Update during tasks B1-B9.
 
@@ -16,8 +18,7 @@ Facts for running newer Series 40 phones. Each line names its source. Update dur
 
 ## 2600 classic (RM-340 / RM-341)
 
-- 2008, Series 40 5th Edition Lite (Wikipedia, "Nokia 2600 classic"). RM-340 EU/Asia GSM 900/1800,
-  RM-341 AT&T 850/1900 (search summary of ManualsLib service manual listing). Chip: **unknown**, B1.
+- 2008, Series 40 5th Edition Lite (Wikipedia). Chip: UPP8M, DCT4 generation (service manual p.150). Not BB5.
 - RAPGSM relatives (nokia-series40-emulator `docs/reports/rm217-boot-attempt.md`, `rm561-soc-diff.md`):
   6300 = BB5 RAPGSM ARM9, S40 3rd Ed FP2, 16 MB SDRAM; 2700 = RAPGSM, S40 5th FP1, 32 MB, RETU/TAHVO
   power chips on CBUS, MCUSW at `0x80130000`.

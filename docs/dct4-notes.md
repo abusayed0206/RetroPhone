@@ -70,3 +70,20 @@ and contains `Nokia3100` at `0x01249A64`, `Copyright (c) 2000 Nokia Mobile Phone
 
 - UPP ASIC with an ARM7TDMI (ARMv4T, ARM + Thumb) and a Lead DSP. Series 40 first edition, MIDP-1.0,
   128×128 colour LCD. MCU loads at `0x0100_0000`. Reset entry and RAM base are not known yet.
+
+## 2600 classic (RM-340 / RM-341) is DCT4 (B1, 2026-12-27)
+
+From the Nokia RM-340/RM-341 service manual on ManualsLib (manual 3133141), page numbers as ManualsLib counts:
+
+- p.150: "The BB core is based on UPP8M CPU", "the digital ASIC of the DCT4 generation base band".
+  "UPP8Mv6.11 includes ARM7TDMI rev4 16/32-bit RISC MCU core, TI Lead3 16-bit DSP phase2+ core with DMA
+  controller", "4.5 MBit internal RAM".
+- p.150: power and reset from **UEMCLite** (also audio codec, A/D converters); charging control inside it (p.152).
+- p.150: "128 Mbit flash and 16 Mbit PsRAM"; NOR flash at 1.8 V.
+- p.150: "TFT type color display with 65536 colors and 128 x 160 pixels"; p.159: display driven by the UPP.
+- p.152: "BB4.0 LiteV2 base band". p.17: BT with FM radio, VGA camera.
+- Not read yet: block diagrams (images), RF IC names. A page summary also named "Tiku" and "UEM D2200";
+  not verified.
+
+So the 3100 work (ARM7TDMI, UPP registers at `0x0600_0000`) carries over. Differences to expect: a newer
+UPP revision, UEMCLite instead of UEM, double the flash, a 128×160 TFT, Bluetooth/FM and camera blocks.

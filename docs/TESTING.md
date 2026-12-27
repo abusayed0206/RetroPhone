@@ -153,6 +153,7 @@ PASS does not prove the picture is right, so look at new games in the app too.
 | 2026-12-27 | Windows 11, Python 3, 7-Zip, unshield | tools/dct4_unpack.py | 45 DCT4 installers | `resources/firmware/DCT4/*.exe` | Pass: 25 MCU images (23 phone types); 16 packages have no MCU; 4 fail (not InstallShield: RH-18, RM-104 x2, RM-4) |
 | 2026-12-27 | Windows 11, Python 3 | tools/dct4_flash.py | 3100, 6100 | `rh19__06.110`, `rh19__06.11a`, `npl2__06.200` | Pass: all block header checksums match; self-test passes |
 | 2026-12-27 | Windows 11, Python 3 | nokia-recomp dct4decrypt.py (MIT) | 3100 | `rh19__06.110` (key 0x9218), `.11a` (key 0x19ED) | Pass: self-test; output has `Nokia3100`, `V 06.11`, MIDP-1.0 strings and ARM reset code |
+| 2026-12-27 | Windows 11, Rust stable | nokia-series40-emulator `28c494b` (c3emu) | — | `cargo build --release -p c3emu`, run with no firmware | Pass: builds with 4 warnings; prints its usage. No phone tested (no BB5 firmware) |
 
 ## Manual results
 

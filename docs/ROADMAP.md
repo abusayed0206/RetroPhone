@@ -106,12 +106,18 @@ Checked from headers: `NHM5NY06.390` starts at 0x200000 (MCU), `NHM5NY06.39E` at
 
 ## Stage N: newer phones (revised 2026-12-27, user asked for the 2600 classic)
 
+**B1 result changes the plan:** the RM-340 service manual says the 2600 classic is built on the **UPP8M**
+chip, "the digital ASIC of the DCT4 generation base band" (ARM7TDMI + TI Lead3 DSP, UEMCLite power chip,
+128 Mbit NOR flash, 16 Mbit PSRAM, 128×160 TFT). So it is a late DCT4 phone, not BB5, and it moves to
+track N-DCT4 (tasks N9-N12). The BB5 engines below stay useful for the 2700 classic, 6300, X2-01, C3-00
+and X3-00.
+
 Three tracks. Each one can be picked up on its own.
 
 | Track | Phones | Engine | State |
 | --- | --- | --- | --- |
-| **N-DCT4** (tasks N1-N8) | 3100 first, then 3200, 6100, 6610, 7210 … (23 phones with firmware in `resources/firmware/DCT4_unpacked`) | none exists: we build `dct4-probe` / `dct4-host` on the DCT3 engine's ARM core | N1-N3 done; 3100 code descrambled, reset path known |
-| **N-BB5** (tasks B1-B9) | **2600 classic (RM-340) first**, then 2700 classic (RM-561), 6300 (RM-217) | [lori47/nokia-series40-emulator](https://github.com/lori47/nokia-series40-emulator) (Rust, GPL-3.0-or-later, fork of c3emu: ARM926 interpreter + JIT, desktop/web/Android). [thorstenduval/Taurus](https://github.com/thorstenduval/Taurus) (C++, GPL-3.0) as a second reference | no firmware yet; clones in `resources/tools/` |
+| **N-DCT4** (tasks N1-N12) | 3100 first, then **2600 classic (RM-340, UPP8M)**, 3200, 6100, 6610, 7210 … (23 phones with firmware in `resources/firmware/DCT4_unpacked`) | none exists: we build `dct4-probe` / `dct4-host` on the DCT3 engine's ARM core | N1-N3 done; 3100 code descrambled, reset path known |
+| **N-BB5** (tasks B1-B9) | 2700 classic (RM-561) first, then 6300 (RM-217) | [lori47/nokia-series40-emulator](https://github.com/lori47/nokia-series40-emulator) (Rust, GPL-3.0-or-later, fork of c3emu: ARM926 interpreter + JIT, desktop/web/Android). [thorstenduval/Taurus](https://github.com/thorstenduval/Taurus) (C++, GPL-3.0) as a second reference | no firmware yet; clones in `resources/tools/` |
 | **N-ready** (tasks R1-R3) | X2-01 (RM-709), C3-00 (RM-614): boot to home screen in nokia-series40-emulator. X3-00 (RM-540): boots to the S40 UI with Java games in Taurus | existing engines | needs the user's firmware only |
 
 Why these engines fit: both are GPL-3, the same family as Kilox, so unlike the DCT3 engine they could be
@@ -132,15 +138,15 @@ We have none. The user supplies them (Claude does not download phone firmware) i
 
 | ID | Task | Needs | Done when | Status |
 | --- | --- | --- | --- | --- |
-| B1 | Confirm the 2600 classic chip and memory size: RM-340 service manual (ManualsLib), firmware strings once we have files | — | chip named in `docs/bb5-notes.md` with its source | todo |
-| B2 | User puts RM-340 firmware (`.mcusw`, `.ppm_*`, `.image_*`) in `resources/firmware/BB5/RM-340/` | — | files present; `resources/README.md` lists them | waiting for user |
+| B1 | Confirm the 2600 classic chip and memory size: RM-340 service manual (ManualsLib) | — | chip named with its source | done 2026-12-27: UPP8M (DCT4), see `docs/dct4-notes.md`; the 2600 classic leaves this track |
+| B2 | User puts RM-561 (2700 classic) firmware (`.mcusw`, `.ppm_*`, `.image_*`) in `resources/firmware/BB5/RM-561/` | — | files present; `resources/README.md` lists them | waiting for user |
 | B3 | Read the files with our own parser (FIASCO/BB5 layout per Taurus `docs/firmware.md` and the S40 repo's `tools/`): segments, load addresses, whether code is plain | B2 | segment table in `docs/bb5-notes.md` | todo |
-| B4 | Build nokia-series40-emulator's desktop binary on Windows (`cargo build --release -p c3emu`) | — | binary runs and asks for firmware | todo |
-| B5 | Compare RM-340 with RM-561 (2700): SoC strings, memory map, power chips; read the S40 repo's `docs/reports/rm561-*.md` | B3 | diff table in `docs/bb5-notes.md` | todo |
-| B6 | Add an RM-340 profile to our fork of the engine; boot until it stops; fix one device model at a time | B4, B5 | first LCD output (PNG) | todo |
+| B4 | Build nokia-series40-emulator's desktop binary on Windows (`cargo build --release -p c3emu`) | — | binary runs and asks for firmware | done 2026-12-27: builds in about 3 min, 0 errors; `target/release/c3emu.exe` (1.6 MB) prints `usage: c3emu <firmware.mcusw> [--ppm FILE] [--content FILE] [--storage DIR] [--headless]` |
+| B5 | Read the S40 repo's `docs/reports/rm561-*.md` and list what the 2700 still lacks | B3 | gap list in `docs/bb5-notes.md` | todo |
+| B6 | Continue the RM-561 profile in our fork of the engine; boot until it stops; fix one device model at a time | B4, B5 | first LCD output (PNG) | todo |
 | B7 | Keypad and boot to standby | B6 | PNG of standby; key changes the screen | todo |
 | B8 | Run a built-in Java game on the real firmware | B7 | game screen PNG | todo |
-| B9 | Backend in the app: `nokia-backends` gains an S40 engine (linked crate, GPL-3) | B7, A6 | Phones tab boots the 2600 classic | todo |
+| B9 | Backend in the app: `nokia-backends` gains an S40 engine (linked crate, GPL-3) | B7, A6 | Phones tab boots a BB5 phone | todo |
 
 ### Track N-ready tasks
 
@@ -218,6 +224,10 @@ Not InstallShield, unpacker needed: RH-18 (1100), RM-104 (5140i) x2, RM-4.
 | N6 | Fake each peripheral just enough to pass boot, one at a time | N5 | boot reaches the first LCD write | todo |
 | N7 | LCD model (128×128 colour) and screen dump | N6 | PNG of the first screen | todo |
 | N8 | Keypad and boot to standby | N7 | PNG of 3100 standby; key press changes the screen | todo |
+| N9 | User supplies 2600 classic (RM-340) firmware into `resources/firmware/DCT4/RM-340/` (installer, or Care Suite files) | — | files present | waiting for user |
+| N10 | Unpack and read it with `dct4_unpack.py` / `dct4_flash.py`; check the descrambler key; note how it differs from the 3100 (UPP8M v6.11, "BB4.0 LiteV2", flash size) | N9, N3 | notes in `docs/dct4-notes.md` | todo |
+| N11 | Run it in `dct4-probe`; model the differences (UEMCLite, 128×160 TFT, larger flash) | N10, N6 | first screen PNG | todo |
+| N12 | Keypad, standby, a built-in game | N11 | standby PNG and a game PNG | todo |
 
 ## Stage S: Symbian phones boot in the app (EKA2L1)
 
