@@ -142,9 +142,12 @@ resources/firmware/DCT4_unpacked/RM-340_07.60` and run the probe command it prin
 (at `40b4b724`, ngfxe 0.4.6), with a real `uemclite` power-chip model (from the Nokia 1600, RH-64), more UPP dies and
 boards, and a reworked display crate. Its [issue #36](https://github.com/defteame/ngfxe/issues/36) asks for the
 2600 classic; no work on it yet. So our work moves to branch `retrophone-2600c2-up` on `defteame/main`:
-P13a die and P13d flash re-applied, P13b now on the `uemclite` model (not `uemk-edge`), P13c to regenerate with
-upstream's xtask, P13e to redo on the new display crate (colour RAM is still 132x132 there). The old branch
-`retrophone-2600c2` (on `e9b41ea`) is kept. None of the re-applied steps is built on the new base yet.
+P13a die and P13d flash re-applied, P13b now on the `uemclite` model (not `uemk-edge`), P13c regenerated with
+upstream's xtask, P13e redone on the new display crate (`CmdSet::SerialWide { rows: 162 }`; upstream's `Dcs16`
+model has 16-bit windows too but sits on the parallel port, and the UPP node is typed to `Lcd`). The old branch
+`retrophone-2600c2` (on `e9b41ea`) is kept. On the new base (2026-12-27) the die, flash, power-chip, capability and
+display tests pass (SUEZ test included); the full node, product and catalogue run stopped when drive D: filled up, so
+it is still to run.
 
 Work in `resources/tools/ngfxe` on branch `retrophone-2600c2` (create it first); commit there after each step,
 and record each step in `docs/dct4-notes.md` and `docs/TESTING.md`. Guide: `docs/guide/adding-a-phone.md` in

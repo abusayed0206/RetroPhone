@@ -1,0 +1,25 @@
+From 87cfbb23aac3c423fa9220a1bf94dbc86a6c3bc4 Mon Sep 17 00:00:00 2001
+From: "MD. ABU SAYED" <hello@sayed.page>
+Date: Sun, 27 Dec 2026 17:11:20 +0100
+Subject: [PATCH 5/7] part-mem: restore the reads-key test's closing brace lost
+ in the re-apply
+
+---
+ src/emulator/libs/hardware/ngfxe-part-mem/tests/nor_die.rs | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/src/emulator/libs/hardware/ngfxe-part-mem/tests/nor_die.rs b/src/emulator/libs/hardware/ngfxe-part-mem/tests/nor_die.rs
+index f9ba6bd7..b398df2f 100644
+--- a/src/emulator/libs/hardware/ngfxe-part-mem/tests/nor_die.rs
++++ b/src/emulator/libs/hardware/ngfxe-part-mem/tests/nor_die.rs
+@@ -1620,6 +1620,7 @@ fn the_reads_key_moves_with_what_another_master_reads() {
+         count,
+         "a buffered program's word goes into the array at once"
+     );
++}
+ 
+ /// The 2600 classic's die (`ngfxe-parts` `NOR_INTEL_8981`): 32 MiB, Intel, 0089/8981, 256 uniform 128 KiB blocks. Its
+ /// build's ID routine writes at flash 0x02DC0000, die offset 0x01DC0000 \[C:fw\]: the ID answers there, the CFI size is
+-- 
+2.56.0.windows.2
+

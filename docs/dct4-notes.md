@@ -478,6 +478,14 @@ Read on the 07.60 build (`flash.plain`, disassembled with `arm-none-eabi-objdump
 - 32 MiB: the image is 19.5 MB and the ID routine writes `0x02DC0000`; the manual's "128 Mbit" is too small.
 - ngfxe `NOR_INTEL_8981` + `GEOM_256M_UNIFORM_128K` (block map [S]); test `test_nor_intel_8981_32m`.
 
+## Upstream check (2026-12-27)
+
+- `djr-747/ngfxe` has nothing past `e9b41ea`; the `defteame/ngfxe` mirror is 1,025 commits ahead (0.4.6): a `uemclite`
+  power-chip model (Nokia 1600, RH-64, UPP2M v2), more UPP dies (v1.1, v4.3, UPP2M), monochrome panels, a `Dcs16`
+  display model (16-bit windows, for the 7610 on the parallel port). No UPP8M v6, no SUEZ, no 8981 flash.
+- ngfxe issue [#36](https://github.com/defteame/ngfxe/issues/36) asks for the 2600 classic; no work on it.
+- GitHub search found no other 2600c-2 / UEMCLite emulator.
+
 ## P13e: the SUEZ panel in ngfxe (2026-12-27)
 
 - 07.60's start-up stream (our engine's log): `11 DA DB DC 11 0F 36(00) 26(04) 3A(05) 2D(00 02 04 06 08 0A 0C 0E ...)`,

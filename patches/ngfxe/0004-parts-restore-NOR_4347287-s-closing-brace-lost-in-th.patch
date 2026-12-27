@@ -1,0 +1,25 @@
+From 707b0ffdfcda88efc7afe849e31d1c3556f1d755 Mon Sep 17 00:00:00 2001
+From: "MD. ABU SAYED" <hello@sayed.page>
+Date: Sun, 27 Dec 2026 17:10:38 +0100
+Subject: [PATCH 4/7] parts: restore NOR_4347287's closing brace lost in the
+ re-apply
+
+---
+ src/emulator/libs/phones/ngfxe-parts/src/nor.rs | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/src/emulator/libs/phones/ngfxe-parts/src/nor.rs b/src/emulator/libs/phones/ngfxe-parts/src/nor.rs
+index 093045e0..62ff021b 100644
+--- a/src/emulator/libs/phones/ngfxe-parts/src/nor.rs
++++ b/src/emulator/libs/phones/ngfxe-parts/src/nor.rs
+@@ -781,6 +781,7 @@ macro_rules! k8s6415e {
+         },
+     }),
+     ram: None,
++};
+ 
+ /// The 256 Mbit ×16 map of the 2600 classic's Intel die: 256 uniform 128 KiB blocks, sixteen 2 MiB partitions. Only
+ /// the size is measured; the block and partition sizes are the Intel 1.8 V cellular family's main block and partition
+-- 
+2.56.0.windows.2
+
