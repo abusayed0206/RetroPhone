@@ -70,9 +70,10 @@ Rules for ngfxe work:
 
 1. **P13f** in [docs/ROADMAP.md](docs/ROADMAP.md): check ngfxe's UPP DMA covers the LCD refresh. Work is on branch
    `retrophone-2600c2-up` on `defteame/main` in `resources/tools/ngfxe` (remote `defteame`): P13a die, P13b power chip
-   (upstream's `uemclite` model), P13c skeleton, P13d flash, P13e SUEZ panel. Their own tests pass there; the full
-   `cargo test -p ngfxe-node-upp -p ngfxe-assembly -p ngfxe-products-upp -p ngfxe-catalogue` still has to run: drive D:
-   filled up (the upstream debug build needs over 13 GB). Then P13g-P13j.
+   (upstream's `uemclite` model), P13c skeleton, P13d flash, P13e SUEZ panel. All tests pass there but two catalogue tests
+   that need RM-340's board (P13g). Then P13g-P13j.
+   Disk: D: is tight. Build ngfxe tests with `CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0` (no debug info);
+   our own `target/` and ngfxe's release build were deleted 2026-12-27 (rebuild `dct4-run` before using it).
 2. Before each step, check GitHub: `git fetch defteame`, ngfxe issue #36, and a search for the part (user, 2026-12-27). Stop for the user to test after P13h (first 2600c-2 screen on ngfxe) and P13j.
 
 ## What the user decided

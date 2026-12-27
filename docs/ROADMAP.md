@@ -146,8 +146,8 @@ P13a die and P13d flash re-applied, P13b now on the `uemclite` model (not `uemk-
 upstream's xtask, P13e redone on the new display crate (`CmdSet::SerialWide { rows: 162 }`; upstream's `Dcs16`
 model has 16-bit windows too but sits on the parallel port, and the UPP node is typed to `Lcd`). The old branch
 `retrophone-2600c2` (on `e9b41ea`) is kept. On the new base (2026-12-27) the die, flash, power-chip, capability and
-display tests pass (SUEZ test included); the full node, product and catalogue run stopped when drive D: filled up, so
-it is still to run.
+display tests pass (SUEZ test included). The full node, assembly, product and catalogue run passes but for two catalogue
+tests that fail because RM-340 has no board yet (P13g fixes both).
 
 Work in `resources/tools/ngfxe` on branch `retrophone-2600c2` (create it first); commit there after each step,
 and record each step in `docs/dct4-notes.md` and `docs/TESTING.md`. Guide: `docs/guide/adding-a-phone.md` in
