@@ -9,7 +9,7 @@ use std::io::{Cursor, Read};
 use zip::ZipArchive;
 
 /// Ordered oldest first; the library lists them in this order.
-pub const PHONES: [Phone; 14] = [
+pub const PHONES: [Phone; 16] = [
     dct3("3210", "Nokia 3210", 1999, 84, 48, "NSE-8"),
     dct3("3310", "Nokia 3310", 2000, 84, 48, "NHM-5"),
     dct3("3330", "Nokia 3330", 2001, 84, 48, "NHM-6"),
@@ -20,6 +20,13 @@ pub const PHONES: [Phone; 14] = [
     },
     dct3("5210", "Nokia 5210", 2002, 84, 48, "NSM-5"),
     java("6610", "Nokia 6610", 2002, 128, 128, Family::Series40),
+    Phone {
+        firmware: Some(Firmware {
+            engine: FirmwareEngine::Dct4,
+            product_code: "RH-19",
+        }),
+        ..java("3100", "Nokia 3100", 2003, 128, 128, Family::Series40)
+    },
     s60("ngage", "Nokia N-Gage", 2003, 176, 208, "NEM-4"),
     java("6230i", "Nokia 6230i", 2005, 208, 208, Family::Series40),
     Phone {
@@ -45,6 +52,21 @@ pub const PHONES: [Phone; 14] = [
             360,
             640,
             Family::S60,
+        )
+    },
+    // Series 40 5th Edition Lite on the DCT4-generation UPP8M chip (RM-340 service manual, p.150).
+    Phone {
+        firmware: Some(Firmware {
+            engine: FirmwareEngine::Dct4,
+            product_code: "RM-340",
+        }),
+        ..java(
+            "2600c",
+            "Nokia 2600 classic",
+            2008,
+            128,
+            160,
+            Family::Series40,
         )
     },
 ];

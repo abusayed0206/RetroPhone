@@ -94,6 +94,8 @@ pub enum FirmwareEngine {
     Dct3,
     /// EKA2L1, run as a child process.
     Eka2l1,
+    /// Our own DCT4 engine (UPP ASIC, ARM7TDMI), being built: docs/ROADMAP.md track N-DCT4.
+    Dct4,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

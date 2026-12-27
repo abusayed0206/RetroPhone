@@ -116,7 +116,7 @@ Three tracks. Each one can be picked up on its own.
 
 | Track | Phones | Engine | State |
 | --- | --- | --- | --- |
-| **N-DCT4** (tasks N1-N12) | 3100 first, then **2600 classic (RM-340, UPP8M)**, 3200, 6100, 6610, 7210 … (23 phones with firmware in `resources/firmware/DCT4_unpacked`) | none exists: we build `dct4-probe` / `dct4-host` on the DCT3 engine's ARM core | N1-N3 done; 3100 code descrambled, reset path known |
+| **N-DCT4** (tasks N1-N12) | **Nokia 2600c-2 (2600 classic, RM-340/341, UPP8M) is the user's first target** (2026-12-27). Until its firmware arrives, `dct4-probe` is built and tested on the 3100 (same ARM7TDMI/UPP family). Then 3200, 6100, 6610, 7210 … (23 phones with firmware in `resources/firmware/DCT4_unpacked`) | none exists: we build `dct4-probe` / `dct4-host` on the DCT3 engine's ARM core | N1-N3 done; 3100 code descrambled, reset path known |
 | **N-BB5** (tasks B1-B9) | 2700 classic (RM-561) first, then 6300 (RM-217) | [lori47/nokia-series40-emulator](https://github.com/lori47/nokia-series40-emulator) (Rust, GPL-3.0-or-later, fork of c3emu: ARM926 interpreter + JIT, desktop/web/Android). [thorstenduval/Taurus](https://github.com/thorstenduval/Taurus) (C++, GPL-3.0) as a second reference | no firmware yet; clones in `resources/tools/` |
 | **N-ready** (tasks R1-R3) | X2-01 (RM-709), C3-00 (RM-614): boot to home screen in nokia-series40-emulator. X3-00 (RM-540): boots to the S40 UI with Java games in Taurus | existing engines | needs the user's firmware only |
 
