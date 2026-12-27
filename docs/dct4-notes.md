@@ -285,3 +285,26 @@ decrypt stand-ins run about 760,000 times (a security loop, still open).
 
 Next: find which self-tests fail and make them pass; model the LCD controller and its DMA (the screen
 comes through there); then interrupts and the OS timer.
+
+## P11: the 2600c-2 display (2026-12-27)
+
+Found by logging register writes in the engine (`dct4-run --mmio`) and reading the driver around the
+`LCD DMA timeout` message (`0x011E6204`).
+
+- **Serial display interface** in the CBUS block: `0x0601041A` = command byte, `0x0601041C` = data byte,
+  `0x0601042A` = status (bit 0 / bit 1 waited for). The controller is called "SUEZ" in the firmware.
+- **Commands** (standard display set): `11` sleep out, `DA/DB/DC` read ID, `0F`, `36 00`, `26 04`,
+  `3A 05` (RGB565), `2D` colour table (32 red, 64 green, 32 blue entries), `2B`/`2A` row/column window
+  (4 bytes: start hi, start lo, end hi, end lo), `2C` memory write (2 bytes per pixel, big-endian),
+  `29` display on.
+- **Geometry**: controller memory 132×162. The driver clears columns 0-1 and 130-131 and rows 0 and 161,
+  then writes the visible window **columns 2-129, rows 1-160 = 128×160**.
+- **DMA controller** `0x06100000`, channel registers at `+0x10·n`: `+0` control (bit 0 = start, e.g.
+  `0x259`), `+4` count - 1, `+8/+A` destination (`0x0601041C`), `+C/+E` source. Big pictures go in 16 KB
+  pieces (`0x3FFF`); the DMA-done interrupt handler starts the next piece and clears the driver's flag.
+- Engine: `crates/nokia-dct4/src/lcd.rs` (controller model + PNG writer), DMA in `bus.rs`;
+  `dct4-run ... --png FILE` saves the whole controller memory at 3× scale.
+
+Result: `docs/screenshots/2600c2-first.png`: the top 64 rows of the visible window are white (the
+firmware's start-up clear, first 16 KB piece); the rest stays black because the next pieces need the
+DMA-done interrupt (P12).

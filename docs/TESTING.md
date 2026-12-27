@@ -162,6 +162,7 @@ PASS does not prove the picture is right, so look at new games in the app too.
 | 2026-12-27 | Windows 11, Python 3 + Unicorn | tools/dct4_probe.py (`--flash-id 0020:8804`, UEM power key, ADC 0x200) | 2626 RM-291 v06.81 | `flash.plain` + `flash.raw` | Progress: main(), LCD recognized, power-on reason and battery check pass, OS heap running; run stopped by hand after ~25 min (too slow) |
 | 2026-12-27 | Windows 11, Python 3 + Unicorn | tools/dct4_probe.py (32 MB flash, `--flash-id 0089:8981`) | 2600c-2 RM-340 v07.60 | user zip, `ej` variant | Progress: start-up log to `MTC:SU:NORMAL`, startup reason 1 (power key), battery info 1, `hal_i2c_init()`; LCD ID read returns 0; stopped at serial status poll (now modelled, rerun stopped by user for time) |
 | 2026-12-27 | Windows 11, Rust release | nokia-dct4 (dct4-run), 5 unit tests | 2600c-2 RM-340 v07.60 | `flash.plain` + `flash.raw` | Pass (tests); boot progress: 300 M instr in 8.7 s (34 M/s), past i2c to self-tests (FATAL fail), warm start, LCD power on, integrity test; `LCD DMA timeout` |
+| 2026-12-27 | Windows 11, Rust release | nokia-dct4 + display model + DMA (6 unit tests) | 2600c-2 RM-340 v07.60 | `dct4-run --png` | Partial pass: tests pass; first screen saved: 26 display commands, window 128x160, top 64 rows white (start-up clear); rest needs DMA-done interrupt |
 
 ## Manual results
 

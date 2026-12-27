@@ -1,6 +1,6 @@
 //! Runs DCT4 firmware prepared by tools/dct4_prepare.py and reports how far it got.
 //!
-//! usage: dct4-run <flash.plain> <flash.raw> <code-end hex> [--max N] [--flash-id 0089:8981] [--break ADDR]...
+//! usage: dct4-run <flash.plain> <flash.raw> <code-end hex> [--max N] [--flash-id 0089:8981] [--break ADDR]... [--mmio] [--png FILE]
 
 use nokia_dct4::{Bus, Config, Machine};
 use std::time::Instant;
@@ -24,17 +24,26 @@ fn main() {
     let mut max = 300_000_000u64;
     let mut breaks = Vec::new();
     let mut i = 3;
-    while i + 1 < args.len() {
+    let mut log_mmio = false;
+    let mut png_path: Option<String> = None;
+    while i < args.len() {
+        if args[i] == "--mmio" {
+            log_mmio = true;
+            i += 1;
+            continue;
+        }
         match args[i].as_str() {
             "--max" => max = args[i + 1].replace('_', "").parse().expect("--max N"),
             "--flash-id" => cfg.flash_id = args[i + 1].split(':').map(|w| hex(w) as u16).collect(),
             "--break" => breaks.push(hex(&args[i + 1]) as u32),
+            "--png" => png_path = Some(args[i + 1].clone()),
             other => panic!("unknown option {other}"),
         }
         i += 2;
     }
     let mut m = Machine::new(Bus::new(&plain, &raw, code_end, cfg));
     m.breakpoints = breaks;
+    m.bus.log_mmio = log_mmio;
     let t = Instant::now();
     let stop = m.run(max);
     let secs = t.elapsed().as_secs_f64();
@@ -67,6 +76,51 @@ fn main() {
         m.bus.cbus_log.len(),
         tail.join(" ")
     );
+    let cmds: Vec<String> = m
+        .bus
+        .lcd
+        .history
+        .iter()
+        .take(40)
+        .map(|(c, p)| format!("{c:02x}{p:02x?}"))
+        .collect();
+    println!(
+        "display: {} commands, {} pixels written, {} DMA transfers; first: {}",
+        m.bus.lcd.history.len(),
+        m.bus.lcd.pixels_written,
+        m.bus.dma_transfers,
+        cmds.join(" ")
+    );
+    if let Some(path) = &png_path {
+        let rgb = m.bus.lcd.rgb();
+        std::fs::write(
+            path,
+            nokia_dct4::lcd::png(nokia_dct4::lcd::RAM_W, nokia_dct4::lcd::RAM_H, &rgb, 3),
+        )
+        .expect("write png");
+        println!(
+            "screen saved to {path} (whole controller memory {}x{}, 3x)",
+            nokia_dct4::lcd::RAM_W,
+            nokia_dct4::lcd::RAM_H
+        );
+    }
+    if log_mmio {
+        println!(
+            "--- display serial / DMA writes (first {})",
+            m.bus.serial_log.len()
+        );
+        let line: Vec<String> = m
+            .bus
+            .serial_log
+            .iter()
+            .map(|(a, v)| format!("{:x}={v:x}", a & 0xFFFF))
+            .collect();
+        println!("{}", line.join(" "));
+        println!("--- registers (first access: r/w value, count)");
+        for (a, (w, v, n)) in &m.bus.mmio_seen {
+            println!("{a:#010x} {} {v:#x} x{n}", if *w { "w" } else { "r" });
+        }
+    }
     for (ch, text) in m.trace_text() {
         if !text.is_empty() {
             println!("--- trace channel {ch:#04x}\n{text}");

@@ -1,8 +1,10 @@
-stopped: Budget after 300000000 instructions in 6.5 s (46.3 M/s)
+stopped: Budget after 300000000 instructions in 8.6 s (35.0 M/s)
 r0=00000000 r1=00000000 r2=00000000 r3=0108731d r4=00000001 r5=00000000 r6=0108b0e8 r7=0300215c r8=00000000 r9=00000000 r10=00000000 r11=00000000 r12=fffffffc r13=000a8a50 r14=01087329 r15=0108732e cpsr=8000003f
 ROM calls: {840000: b923b, 84000e: b923b, 840014: 1, 840016: 1, 84001c: 1, 840026: 1}; semihosting calls: 0
 flash data: 121 words programmed, 0 blocks erased
 CBUS (262 transfers), last: w0x19=0x2ca0 r0x1a=0x200 r0x1=0x0 r0x11=0x0 r0x12=0x20 r0x13=0x0 r0x1=0x0 r0x11=0x0 r0x12=0x20 r0x13=0x0 r0x1=0x0 r0x1b=0x38
+display: 26 commands, 9112 pixels written, 1 DMA transfers; first: 11[] da[] db[] dc[] 11[] 0f[] 36[00] 26[04] 3a[05] 2d[00, 02, 04, 06, 08, 0a, 0c, 0e] 2b[00, 00, 00, a1] 2a[00, 82, 00, 83] 2c[00, 00, 00, 00, 00, 00, 00, 00] 2b[00, 00, 00, a1] 2a[00, 00, 00, 01] 2c[00, 00, 00, 00, 00, 00, 00, 00] 2b[00, 00, 00, 00] 2a[00, 00, 00, 83] 2c[00, 00, 00, 00, 00, 00, 00, 00] 2b[00, a1, 00, a1] 2a[00, 00, 00, 83] 2c[00, 00, 00, 00, 00, 00, 00, 00] 2b[00, 01, 00, a0] 2a[00, 02, 00, 81] 2c[ff, ff, ff, ff, ff, ff, ff, ff] 29[]
+screen saved to docs/screenshots/2600c2-first.png (whole controller memory 132x162, 3x)
 --- trace channel 0x00
 WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW--yx WWW~5~*-(W:~W~@< WWW~EE5~W:~W~uuuuuuuuuuuuuu,-+uuEuFE<u?FEuFE<u?FEuFE<u?FEuFE<u?FEuFE<u?FEuFE<u?F6u<?EuFu
 --- trace channel 0x01

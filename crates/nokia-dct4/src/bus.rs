@@ -2,6 +2,7 @@
 //! All memory is big-endian. Addresses and reasons are in docs/dct4-notes.md.
 
 use crate::flash::FlashChip;
+use crate::lcd::Lcd;
 use std::collections::BTreeMap;
 
 pub const FLASH: u32 = 0x0100_0000;
@@ -13,6 +14,9 @@ const CTSI: u32 = 0x0601_0000; // reset / clock control; +2 bits 3-6 = clock mod
 const TIMER: u32 = 0x0601_0100; // +0x12: 16-bit down-counter
 const CBUS: u32 = 0x0601_0400; // serial bus to the UEM power chip
 const UEM_ADC_RESULT: u8 = 0x1A;
+const DMA: u32 = 0x0610_0000; // DMA controller; channel n registers at DMA + 0x10 * n (n >= 1)
+const LCD_CMD: u32 = CBUS + 0x1A; // display serial interface: command byte
+const LCD_DATA: u32 = CBUS + 0x1C; // display serial interface: data byte
 
 /// Settings that differ between phones.
 #[derive(Clone, Debug)]
@@ -72,6 +76,13 @@ pub struct Bus {
     pub trace: BTreeMap<u8, Vec<u8>>,
     pub fault: Option<Fault>,
     pub now: u64, // instructions executed, the time base for timers
+    /// First access to each register: address -> (write, value, count). Filled when `log_mmio`.
+    pub mmio_seen: BTreeMap<u32, (bool, u32, u64)>,
+    pub log_mmio: bool,
+    /// Writes to the display serial data register (CBUS block + 0x1C), and DMA register writes.
+    pub serial_log: Vec<(u32, u16)>,
+    pub lcd: Lcd,
+    pub dma_transfers: u64,
     cfg: Config,
 }
 
@@ -124,6 +135,11 @@ impl Bus {
             trace: BTreeMap::new(),
             fault: None,
             now: 0,
+            mmio_seen: BTreeMap::new(),
+            log_mmio: false,
+            serial_log: Vec::new(),
+            lcd: Lcd::default(),
+            dma_transfers: 0,
             cfg,
         }
     }
@@ -198,6 +214,12 @@ impl Bus {
         self.regs.get(&addr).copied().unwrap_or(0)
     }
 
+    fn seen(&mut self, addr: u32, write: bool, v: u32) {
+        if self.log_mmio {
+            self.mmio_seen.entry(addr).or_insert((write, v, 0)).2 += 1;
+        }
+    }
+
     fn mmio_read(&mut self, addr: u32, size: usize) -> u32 {
         let v = match addr {
             0x0600_8000 | 0x0600_9000 => self.reg(addr) | 1, // clock/PLL lock bit
@@ -219,11 +241,26 @@ impl Bus {
             self.mmio_write(addr + 2, 2, v & 0xFFFF);
             return;
         }
+        self.seen(addr, true, v);
         let mut v = v as u16;
         if addr == CTSI + 2 && v & 0x78 == 0 {
             v |= self.reg(addr) & 0x78; // a control write keeps the clock mode bits
         }
         self.regs.insert(addr, v);
+        let dma_setup = (0x0610_000C..0x0610_0100).contains(&addr);
+        if (dma_setup
+            || ((addr == CBUS + 0x1C || addr == CBUS + 0x1A) && self.serial_log.len() < 600))
+            && self.serial_log.len() < 20000
+        {
+            self.serial_log.push((addr, v));
+        }
+        if addr == LCD_CMD {
+            self.lcd.command(v as u8);
+        } else if addr == LCD_DATA {
+            self.lcd.data(v as u8);
+        } else if addr > DMA && addr < DMA + 0x100 && (addr - DMA) % 0x10 == 0 && v & 1 != 0 {
+            self.dma_start(addr);
+        }
         if addr == CBUS + 0x22 {
             self.cbus_cmd = v;
             if v & 0x100 != 0 && (v >> 5) & 7 == 1 {
@@ -244,6 +281,26 @@ impl Bus {
                 self.uem[r as usize] = v;
             }
             self.cbus_log.push((true, r, v));
+        }
+    }
+}
+
+impl Bus {
+    /// DMA channel at `ch`: +4 = byte count - 1, +8/+A = destination, +C/+E = source (2600c-2 0x01082F38).
+    /// Runs the whole transfer at once. shortcut: no completion interrupt yet (needs the interrupt
+    /// controller, P12), so the driver waits for its flag and reports "LCD DMA timeout".
+    fn dma_start(&mut self, ch: u32) {
+        let count = self.reg(ch + 4) as u32 + 1;
+        let dst = (self.reg(ch + 8) as u32) << 16 | self.reg(ch + 0xA) as u32;
+        let src = (self.reg(ch + 0xC) as u32) << 16 | self.reg(ch + 0xE) as u32;
+        self.dma_transfers += 1;
+        for i in 0..count {
+            let b = self.read(src + i, 1) as u8;
+            if dst == LCD_DATA {
+                self.lcd.data(b);
+            } else {
+                self.write(dst + i, 1, b as u32);
+            }
         }
     }
 }

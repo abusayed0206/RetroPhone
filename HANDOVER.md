@@ -36,7 +36,7 @@ Symbian/N-Gage titles are empty.
 ## Plan (2026-12-27)
 
 Desktop only. Boot real phones inside the app, phone and game categories, a `.jar` installer.
-**Work from [docs/ROADMAP.md](docs/ROADMAP.md)**, section "Priority now": the user wants the **Nokia 2600c-2** (RM-340) booting first (tasks P1-P9). P1-P6b done. The real 2600c-2 firmware (v07.60, from the user's zip) is prepared in `resources/firmware/DCT4_unpacked/RM-340_07.60` and boots in the probe to `MTC:SU:NORMAL` / `hal_i2c_init()`. P9 started: `crates/nokia-dct4` (Rust, armv4t_emu) + `target/release/dct4-run.exe` run the 2600c-2 at 34 M instr/s to self-tests and LCD power-on. Next P10 (self-tests), P11 (LCD), P12 (interrupts); use the Rust engine, not the probe. See the end of `docs/dct4-notes.md`.
+**Work from [docs/ROADMAP.md](docs/ROADMAP.md)**, section "Priority now": the user wants the **Nokia 2600c-2** (RM-340) booting first (tasks P1-P9). P1-P6b done. The real 2600c-2 firmware (v07.60, from the user's zip) is prepared in `resources/firmware/DCT4_unpacked/RM-340_07.60` and boots in the probe to `MTC:SU:NORMAL` / `hal_i2c_init()`. P9 started: `crates/nokia-dct4` (Rust, armv4t_emu) + `target/release/dct4-run.exe` run the 2600c-2 at 34 M instr/s to self-tests and LCD power-on. P11 done: display model + DMA, first real 2600c-2 screen in `docs/screenshots/2600c2-first.png` (partial: first DMA piece). Next P12 (interrupts: DMA-done to finish frames, OS timer), then P10 (self-tests). Use the Rust engine (`dct4-run --mmio --png`), not the probe. See the end of `docs/dct4-notes.md`.
 DCT3 engine source: `resources/tools/nokia-dct3-emulator` (djr-747, commit `ae58fee`).
 
 ## Next steps
