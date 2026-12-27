@@ -16,6 +16,14 @@ Open work only, most important first in each group. Remove an item when it is do
   tell the player before the first autosave replaces them.
 - Phone firmware (`.fls`) and Symbian (`.sis`) files are not supported.
 
+## Catalog
+
+- `resources/j2me-full-romset/Photos/` holds 1,366 screenshots named by number (`photo_1000@...jpg`),
+  with no link to a game. Match them by upload order or by image, then store the match per game.
+- Catalog entries need keywords (genre, publisher, series, phone size) and the backend each one needs.
+- 183 Romset games now sit only in `j2me-vault/Games/` (see `resources/DEDUP-LOG.tsv`). Keep their
+  Romset membership when building the catalog.
+
 ## App
 
 - Menu and form screens do not show what the two soft keys do, so the player must guess. In Marc
