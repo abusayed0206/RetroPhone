@@ -1,0 +1,60 @@
+stopped: Budget after 300000000 instructions in 6.5 s (46.3 M/s)
+r0=00000000 r1=00000000 r2=00000000 r3=0108731d r4=00000001 r5=00000000 r6=0108b0e8 r7=0300215c r8=00000000 r9=00000000 r10=00000000 r11=00000000 r12=fffffffc r13=000a8a50 r14=01087329 r15=0108732e cpsr=8000003f
+ROM calls: {840000: b923b, 84000e: b923b, 840014: 1, 840016: 1, 84001c: 1, 840026: 1}; semihosting calls: 0
+flash data: 121 words programmed, 0 blocks erased
+CBUS (262 transfers), last: w0x19=0x2ca0 r0x1a=0x200 r0x1=0x0 r0x11=0x0 r0x12=0x20 r0x13=0x0 r0x1=0x0 r0x11=0x0 r0x12=0x20 r0x13=0x0 r0x1=0x0 r0x1b=0x38
+--- trace channel 0x00
+WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW--yx WWW~5~*-(W:~W~@< WWW~EE5~W:~W~uuuuuuuuuuuuuu,-+uuEuFE<u?FEuFE<u?FEuFE<u?FEuFE<u?FEuFE<u?FEuFE<u?F6u<?EuFu
+--- trace channel 0x01
+<Mt<OX
+<Mt<OX
+<Mt<OX
+<Mt<OX
+<Mt<OX
+<Mt<OX
+--- trace channel 0x7b
+MTC:SU:hw_kbd_startup_timer_start()
+MTC:SU:Resume MTC_WD_TASK
+MTC:SU:pmm_init()
+MTC:SU:Resume PMM_TASK
+MTC SU: Start ASIC WD
+MTC SU: Start SW WD
+MTC:SU:mon_pmm_dependent_init()
+MTC:SU:adc_init()
+MTC:SU:em_boot_primary_init()
+MTC:SU:AUTHENTICATION_TIMER_OFF
+MTC:SU:ANOTHER_ID_DEF
+MTC:SU:hw_startup_reason_get() == 0x%.8X
+MTC:SU:Forced state == 0x%.2X
+MTC:SU:hw_pre_startup_reason_get() == %u
+MTC:SU:mtc_reset_detection == 0x%.8X
+MTC:SU:NORMAL
+MTC:SU:First startup state == 0x%.2X
+MTC:SU:em_boot_battery_info_get() == 0x%.2X
+MTC:SU:hal_i2c_init()
+MTC:SU:Execute startup selftests
+MTC:SU:st_startup_selftests_run() == %u
+MTC:SU:SELFTEST_FAIL:FATAL
+MTC:SU:First startup state == 0x%.2X
+MTC:SU:mtc_startup_reason = 0x%x ('%s')
+MTC_SELFTEST_FAIL
+MTC:SU:nmprtlib_init()
+MTC:SU:hw_init(HW_WARM_START)
+MTC:SU:hw_lcd_power_control(LCD_POWER_ON)
+MTC:SU:sec_dct4_integrity_test()
+--- trace channel 0xec
+MTC:SU:main()
+MTC:SU:hw_lcd_init() == %u
+MTC:SU:mon_init()
+MTC:SU:MTC_Prod_MandatoryInit()
+MTC:SU:os_init()
+--- trace channel 0xef
+Reset, ctsi.CTSIARR, uem.UEMStatusR
+pHW init done, entering main().
+SUEZ LCD Id1=0x%02X, Id2=0x%02X, Id3=0x%02X
+LCD POWER ON and REFRESH record %u in use!
+LCD HW semaphore only!
+LCD DMA timeout
+LCD HW semaphore only!
+--- trace channel 0xfd
+{{{{{{{{{{{{{{{{{{{{{{{{{{{{

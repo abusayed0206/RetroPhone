@@ -1,0 +1,12 @@
+[package]
+name = "nokia-dct4"
+description = "Nokia DCT4 / DCT4+ (UPP, TIKU) phone engine: ARM7TDMI plus device models, for real firmware"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# MIT-licensed ARMv4T interpreter (ARM7TDMI). Memory access goes through our bus, which is big-endian.
+armv4t_emu = "0.1.3"

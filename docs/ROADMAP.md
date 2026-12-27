@@ -127,9 +127,12 @@ resources/firmware/DCT4_unpacked/RM-340_07.60` and run the probe command it prin
 | P6 | Call timer and interrupts (shared with N5; can be done on the 3100 first) | — | the OS gets past `hw_call_timer.c` | done 2026-12-27 (it was the clock-mode register); then flash ID, CFI and settings storage modelled; next blocker: power-on reason in the UEM (P6b) |
 | P6b | UEM power-on reason: make the firmware see a power-key start instead of powering off (`0x0129D7FA`) | P6 | the OS keeps running past the power-off path | done 2026-12-27 on the 2626 (UEM reg 0x1F bit 1 + ADC answer) |
 | P6c | ROM decrypt retry loop (0x84000E called ~200k times) and the next stop | P6b | the OS reaches its first task loop / LCD writes | todo |
-| P7 | LCD: find the display driver writes (128×160 TFT, 16-bit colour), dump the frame buffer as PNG | P5, P6 | PNG of the first 2600c-2 screen | todo |
+| P7 | LCD: find the display driver writes (128×160 TFT, 16-bit colour), dump the frame buffer as PNG | P5, P6 | PNG of the first 2600c-2 screen | moved to P11 (Rust engine) |
 | P8 | Keypad matrix and power key; boot to standby | P7 | standby PNG; a key press changes it | todo |
-| P9 | Move the device models from the Python probe into a real engine (Rust crate `nokia-dct4`, fast ARM interpreter, our code) and add it as a backend | P8, A6 | the 2600c-2 boots inside the app | todo |
+| P9 | Move the device models from the Python probe into a real engine (Rust crate `nokia-dct4`, fast ARM interpreter, our code) and add it as a backend | P8, A6 | the 2600c-2 boots inside the app | in progress 2026-12-27: crate + `dct4-run` done, 34 M instr/s, 2600c-2 reaches self-tests and LCD power-on; app backend later |
+| P10 | Self-tests: find which fail (`st_startup_selftests_run`) and model what they check | P9 | no `SELFTEST_FAIL` | todo |
+| P11 | LCD controller + DMA in the engine; frame buffer to PNG (`dct4-run --png`) | P9 | first 2600c-2 screen as PNG | todo |
+| P12 | Interrupt controller and OS timer interrupts | P9 | OS tasks run; standby screen | todo |
 
 ## Stage N: newer phones (revised 2026-12-27, user asked for the 2600 classic)
 

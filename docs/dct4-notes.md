@@ -257,3 +257,31 @@ Start-up log reached (MTC = master task control):
 
 Speed: the Python/Unicorn probe manages about 1 million instructions per second with its hooks, so every
 step costs minutes. The next big step is P9: the fast Rust engine.
+
+## P9: the Rust engine `crates/nokia-dct4` (2026-12-27)
+
+- CPU: `armv4t_emu` 0.1.3 (MIT, ARMv4T = ARM7TDMI). Our `Bus` does big-endian memory, so no endian tricks.
+- Ported from the probe: memory map (internal RAM, `0x0070_0000`, external RAM `0x0300_0000`, API RAM,
+  `0x0700_0000`), 32 MB flash with raw alias, `FlashChip` (ID, CFI, program, buffered program, erase),
+  CBUS + UEM registers (power key in reg 0x1F, ADC answer in reg 0x1A), clock lock bits, clock-mode
+  register, serial status, trace port, semihosting (-1), ROM stand-ins (copy, Claudia decrypt no-op,
+  others return 0).
+- Better than the probe: the timer counts executed instructions (`Config::timer_div`, 64 per tick).
+- Speed: **34 M instructions/s** (release build) against about 1 M/s for the probe.
+
+Command (output in `docs/dct4-run-2600c2.txt`):
+
+```
+cargo build --release -p nokia-dct4
+target/release/dct4-run.exe resources/firmware/DCT4_unpacked/RM-340_07.60/flash.plain \
+    resources/firmware/DCT4_unpacked/RM-340_07.60/flash.raw 1ab4d30 --max 300000000
+```
+
+2600c-2 in 300 M instructions (8.7 s), after the probe's `hal_i2c_init()`:
+`Execute startup selftests` → `st_startup_selftests_run()` → `SELFTEST_FAIL:FATAL` → start-up reason
+`MTC_SELFTEST_FAIL` → `nmprtlib_init()` → `hw_init(HW_WARM_START)` → `hw_lcd_power_control(LCD_POWER_ON)` →
+`sec_dct4_integrity_test()`. LCD driver: `LCD DMA timeout`, `LCD HW semaphore only!`. The ROM copy and
+decrypt stand-ins run about 760,000 times (a security loop, still open).
+
+Next: find which self-tests fail and make them pass; model the LCD controller and its DMA (the screen
+comes through there); then interrupts and the OS timer.

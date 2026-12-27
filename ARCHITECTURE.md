@@ -39,7 +39,7 @@ Full task list: [docs/ROADMAP.md](docs/ROADMAP.md).
 | J2ME games | Kilox | in-process (Rust) |
 | DCT3 phones (3310, 3410, 2100, 3210, 3330, 5210) | djr-747/nokia-dct3-emulator, boots real firmware | child process `dct3-host`, pipes |
 | Symbian / N-Gage | EKA2L1 | child process |
-| Series 40 | none exists: our own S40-style shell + Kilox; DCT4 engine is a research track | in-process |
+| Series 40 DCT4 / DCT4+ (2600c-2, 3100, 2626) | our own engine `crates/nokia-dct4` (armv4t_emu CPU, MIT, plus device models found with `tools/dct4_probe.py`) | in-process (all our code + MIT) |
 
 **Firmware engines run as child processes.** The DCT3 engine is GPL-2 and Kilox is GPL-3.0-only. Those
 two licences cannot share one binary unless the DCT3 code is "or later". A separate program avoids the
