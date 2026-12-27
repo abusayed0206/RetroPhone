@@ -30,6 +30,24 @@ state.
 **Storage is a flat set of named files**: a folder on desktop, IndexedDB in the browser. Names start
 with the SHA-256 of the `.jar`, so the same game is never added twice.
 
+## Backend plan (2026-12-27)
+
+One `EmulatorCore` per media family. The catalog stores which backend each title needs.
+
+| Media | Backend | Native | Web | Status |
+| --- | --- | --- | --- | --- |
+| J2ME 2D (MIDP 1/2, Nokia UI) | **Kilox** (Rust, in-process) | yes | yes | works, ~95 games pass |
+| J2ME 3D (M3G/JSR-184, Mascot Capsule) | **FreeJ2ME-Plus** as a child process; Kilox when it gains M3G | yes | no | to do |
+| DCT3 firmware (3310/3210/3330/3410/5210/2100) | **Nokia DCT3 Emulator** (C, GPLv2: MAD2 + C54x DSP + PCD8544 + CCONT), built to WASM and native through `cc` | yes | yes | to verify the repo, then wrap |
+| DCT4 / S40 preinstalled games | extract the `.jar` (predeftool) and run in Kilox | yes | yes | 133 files extracted |
+| Symbian S60 / N-Gage `.sis`, `.sisx` | **EKA2L1** as a child process | yes | no | no media yet |
+
+Why: Kilox already handles most games, including on the web. The weak spots are 3D titles and
+firmware. Writing new J2ME or Symbian engines would take years, so we only write our own code
+where nothing open exists. For DCT3 that fallback is an ARM7TDMI core (`armv4t_emu`) plus MAD2
+peripherals. Each title records the backend that runs it best: the catalog checks the manifest
+for `javax.microedition.m3g` / `com.mascotcapsule` classes and sends those games to FreeJ2ME-Plus.
+
 ## Next
 
 1. Test more games and report engine gaps upstream.
