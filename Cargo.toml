@@ -1,0 +1,24 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "all"
+publish = false
+
+[workspace.dependencies]
+nokia-core = { path = "crates/nokia-core" }
+nokia-catalog = { path = "crates/nokia-catalog" }
+nokia-backends = { path = "crates/nokia-backends" }
+
+# The interpreter is far too slow unoptimised.
+[profile.dev.package."*"]
+opt-level = 2
+debug = false
+
+[profile.release]
+lto = "thin"
+strip = true

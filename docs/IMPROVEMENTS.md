@@ -1,0 +1,53 @@
+# Improvements needed
+
+Open work only, most important first in each group. Remove an item when it is done and tested.
+
+## Engine and formats
+
+- Kilox cannot start Sudoku J2ME: `UnresolvedField` at pc 20. Find the field, then report it upstream.
+- Stalker and Transforma123 need about 0.25 s per frame, CovertOps 3D about 0.1 s, so they lag. Word
+  Snake takes over 15 s to start. Profile the engine, then add all four to the automatic tests.
+- Dark Woods and Mobile Sand stay blank after 25 s without an error.
+- Motorola Billiards stops with `UnsupportedClassOperation`; RollerBot with
+  `UnsupportedMethod("constructor outside supported void subset")`.
+- The 99 test games are hobby games and demos. Try full commercial ones with the folder report in
+  [TESTING.md](TESTING.md).
+- Before moving the pinned Kilox commit, check that old saved positions still load. If they do not,
+  tell the player before the first autosave replaces them.
+- Phone firmware (`.fls`) and Symbian (`.sis`) files are not supported.
+
+## App
+
+- Menu and form screens do not show what the two soft keys do, so the player must guess. In Marc
+  Ströbel's MobileSudoku the left one quits and the right one starts. The engine has no public call for
+  the labels yet (`activate_visible_command` only runs them).
+- Games without a size in the manifest or file name default to the 6300, so 96 and 128 pixel games fill
+  only a corner. Guess the size from the pictures inside the `.jar`.
+- Several games share a title (two Minesweepers, three Reversis). The maker's name is the only
+  difference in the library.
+- Two presses of the same key within one frame count as one. Handle key events in order instead of
+  comparing held keys once per frame.
+- Only one on-screen key can be held at a time. Read raw touch events.
+- At startup the app reads every game file. Add an index when libraries reach thousands.
+- MIDI music is silent until the player adds a soundfont, and the app does not say so.
+- The OK key is short on small screens (about 25 px). Make it easier to touch.
+- The web download is 12 MB before compression. Look for unused features to drop.
+
+## Licensing, before any public release
+
+- The repository stays private for now; the user will split it into a new one before publishing. Until
+  then, the J2ME Vault games and Asteroids may be used for testing with unchecked licences. Do not
+  ship them.
+- Ship the notices of bundled parts: Kilox, its GNU Unifont and DejaVu fonts, the egui fonts and the
+  Rust crates. The repository has no third-party notice file yet.
+- Decide on a copyright line for RetroPhone itself. There is none yet.
+
+## Development
+
+- A release web build takes about 2.5 minutes. Set up a faster profile for daily work.
+- The 98 MIT games in `test-games/` pass `folder_report`, but `starter_games` still lists only the
+  first set. Add the MIT pack to an automatic test.
+- The 9 extra open-source games (Bomber 2, Bombman x2, jtReversi, MobileBG, Pocket Sudoku, Bomber
+  Spectrum, Solitaire4j, MegaBlock) were added by hand. Add them to a fetch script and an automatic
+  test.
+- README says `scripts/fetch-games.sh`, but the file is `scripts/fetch-test-games.sh`.

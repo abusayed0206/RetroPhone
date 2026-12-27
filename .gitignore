@@ -1,0 +1,11 @@
+/target
+dist/
+/games/
+*.jar
+*.jad
+*.fls
+*.sis
+*.sisx
+*.sf2
+/resources/
+/test-games/

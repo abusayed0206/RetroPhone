@@ -1,0 +1,115 @@
+//! Contracts shared by the UI and every emulator backend.
+
+/// A physical key on a Nokia handset.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Key {
+    Up,
+    Down,
+    Left,
+    Right,
+    Ok,
+    SoftLeft,
+    SoftRight,
+    Digit(u8),
+    Star,
+    Hash,
+}
+
+impl Key {
+    pub const ALL: [Self; 19] = [
+        Self::Up,
+        Self::Down,
+        Self::Left,
+        Self::Right,
+        Self::Ok,
+        Self::SoftLeft,
+        Self::SoftRight,
+        Self::Digit(0),
+        Self::Digit(1),
+        Self::Digit(2),
+        Self::Digit(3),
+        Self::Digit(4),
+        Self::Digit(5),
+        Self::Digit(6),
+        Self::Digit(7),
+        Self::Digit(8),
+        Self::Digit(9),
+        Self::Star,
+        Self::Hash,
+    ];
+
+    /// Key code Nokia's Java runtime reports to `Canvas.keyPressed`.
+    pub fn code(self) -> i32 {
+        match self {
+            Self::Up => -1,
+            Self::Down => -2,
+            Self::Left => -3,
+            Self::Right => -4,
+            Self::Ok => -5,
+            Self::SoftLeft => -6,
+            Self::SoftRight => -7,
+            Self::Digit(n) => i32::from(b'0') + i32::from(n),
+            Self::Star => i32::from(b'*'),
+            Self::Hash => i32::from(b'#'),
+        }
+    }
+}
+
+/// A handset a game can be run on.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Phone {
+    /// Stable identifier used in saved data.
+    pub id: &'static str,
+    pub name: &'static str,
+    pub year: u16,
+    pub width: u32,
+    pub height: u32,
+    pub touch: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Pointer {
+    Pressed,
+    Dragged,
+    Released,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Status {
+    Running,
+    /// The game closed itself.
+    Exited,
+}
+
+/// Everything needed to start a game.
+pub struct Media {
+    pub game: Vec<u8>,
+    /// Records the game itself saved earlier, such as high scores.
+    pub records: Option<Vec<u8>>,
+    /// SF2 bank used for MIDI music.
+    pub sound_font: Option<Vec<u8>>,
+    /// Current Unix time, for games that show a clock.
+    pub unix_millis: i64,
+    /// Sample rate wanted from [`EmulatorCore::pull_audio`].
+    pub audio_rate: u32,
+}
+
+/// A running game. Errors are messages for the player.
+pub trait EmulatorCore {
+    fn load_media(media: Media, phone: &Phone) -> Result<Self, String>
+    where
+        Self: Sized;
+    fn step_frame(&mut self, elapsed_nanos: u64) -> Result<Status, String>;
+    /// Opaque RGBA rows with their width and height, or `None` before the first frame.
+    fn framebuffer_rgba(&self) -> Option<(Vec<u8>, [usize; 2])>;
+    fn send_key_event(&mut self, key: Key, pressed: bool) -> Result<(), String>;
+    fn send_pointer_event(&mut self, x: i32, y: i32, action: Pointer) -> Result<(), String>;
+    /// Fills `out` with interleaved stereo samples.
+    fn pull_audio(&mut self, out: &mut [i16]);
+    /// `None` while the game is still starting.
+    fn save_state(&mut self) -> Result<Option<Vec<u8>>, String>;
+    /// Leaves the running game untouched on error.
+    fn load_state(&mut self, state: &[u8]) -> Result<(), String>;
+    /// Returns the game's own records if they changed since the last call.
+    fn take_records(&mut self) -> Option<Vec<u8>>;
+}

@@ -1,0 +1,172 @@
+# Test log
+
+Add rows; never delete old ones. A pass only covers the platform, engine version, phone and game named.
+
+Engine versions: **K1** = Kilox `bf1f4070`.
+
+## How to test
+
+```sh
+sh scripts/fetch-games.sh
+cargo test --workspace --no-fail-fast -- --include-ignored
+```
+
+The starter game test runs each game on its default phone, presses OK, Right and 5, saves, loads the
+save into a second copy, and checks that both draw the same picture 30 frames later.
+
+To test your own collection, point `GAMES_DIR` at a folder of `.jar` files (PowerShell):
+
+```powershell
+$env:GAMES_DIR = "D:\MyGames"; cargo test -p nokia-backends --test starter_games -- --ignored --nocapture folder_report
+```
+
+It prints PASS or FAIL and the time for each file, and a total. A game that closes itself also counts as FAIL, and a
+PASS does not prove the picture is right, so look at new games in the app too.
+
+## Automated results
+
+| Date | Platform | Engine | Phone | Game or file | Result |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Lost Keep | Pass, 608 KiB save |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Shooter | Pass, 2758 KiB save |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Picross | Pass, 903 KiB save |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Oki | Pass, 677 KiB save |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Sudoku J2ME 0.1 | **Fail**: `UnresolvedField`, does not start |
+| 2026-12-26 | Windows 11 | K1 | 6300 | RustJ2ME samples (4) | **Fail**: Java 8 class files, which phones never supported |
+| 2026-12-26 | Windows 11 | none | none | Catalog: manifest, icon, screen size, bad files | Pass, 3 tests |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Asteroids | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Retro Snake | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Asteroid Belt | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Dungeons of Hack | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Labyrinth J2ME | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Minesweeper (Herenyi) | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Minesweeper (George) | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Sudoku (Ströbel) | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Sudoku (Parker) | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Sudoku (Pernice) | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | SudokuME (Schoerk) | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | jSudoku (de Vries) | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Pong | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Reversi (Bunton) | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Reversi (eIrOcA) | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | jtReversi (Jataka) | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | RogueLikeMobile | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | SimpleXonix | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Xonix | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Sokoban (lotec) | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Sokoban (Tux) | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Solitaire (jhvm) | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | MidpMan, MobiChess | Pass; left out of the set (Pac-Man copy; copyright notice on screen) |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Brick Bend, Ruby Rush | **Fail**: `UnsupportedProfile`, made for KDDI phones |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Mole Pop, Three Marks | **Fail**: Java 8 class files |
+| 2026-12-26 | Windows 11 | none | none | Flag Drop, Pulse Ring, Star Lift, Tile Twins | Not run: no manifest, so not phone games |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Addiction demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Adventures of Aggto demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Alien Hunter demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | 5800 | AMazingTD | Pass |
+| 2026-12-26 | Windows 11 | K1 | N70 | Arkanoid 2006 demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | BattleBrain demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6610 | Blazers demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Block Breaker Holidays demo (Gameloft) | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Bomber (Tabatsky) | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6610 | Bon Bonn Cafe demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | 3410 | Brickoid demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | BubbleBreaker (Dutt) | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Carrom demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6610 | Castle Phraktus 1 and 2 demos | Pass |
+| 2026-12-26 | Windows 11 | K1 | N70 | Contr Terrorism 3D episode 2 demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Countermove demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Crazy Rat demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | DiceME | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | digitsME | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | DS BlackJack demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Encantadia demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Escluderlate | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Falldown | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Frog Escape | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Goldminer Trium demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | FreeCell (hazel) | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | I-play Bowling demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6610 | I-Volt demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Jnake | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | jTiles | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Lost in Paris | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Lunar Lander | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Macroman demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Mayhem Plus demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Mega Block | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Mobile Bungee demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | MobileTD demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Monster-Tris | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | OutRun demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Pentiko demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Phantasy Star demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | N70 | Project A demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6610 | Push Box demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | N70 | Shadows of Malquidious demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | 3410 | Shooter (JavaXpert) | Pass |
+| 2026-12-26 | Windows 11 | K1 | 5800 | Silent Hill 3 demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | SnakeMIDlet | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Snakies demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6610 | Solar Legend trial | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Stack demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | StrangeMaze 3D trial | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Sudoku Suite demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Sun sample games | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | S.M. Blackjack Supreme demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | S.M. Sudoku demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Super Yum Yum demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Tank Ace 1944 demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Glass Cube demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Time Cops demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Tiny Go | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Turbo Jet Ski 3D demo (Gameloft) | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Virus Buster demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | War of Dragons demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Wolfram X demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | xUno ME | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Yokiyo demo | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Road Pizza | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Video Poker | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Stalker (SerGreen), Transforma123 demo | Pass, but 32 s for about 130 frames |
+| 2026-12-26 | Windows 11 | K1 | 6300 | CovertOps 3D demo | Pass, but 12 s for about 130 frames |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Word Snake ME | Blank after 1 s of game time; pass after 25 s of real time |
+| 2026-12-26 | Windows 11 | K1 | 6300 | AMazingTD | Refuses this phone: needs 360×640. Passes on the 5800 |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Dark Woods, Mobile Sand demo | **Fail**: blank after 25 s |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Billiards demo (Motorola) | **Fail**: `UnsupportedClassOperation` |
+| 2026-12-26 | Windows 11 | K1 | 6300 | RollerBot demo | **Fail**: `UnsupportedMethod`, constructor |
+| 2026-12-26 | Windows 11 | K1 | 6300 | Sudoku J2ME (Vault copy) | **Fail**: `UnresolvedField` |
+| 2026-12-26 | Windows 11 | K1 | 6300 | DynamoKid demo, SimME | Pass; left out (cracker's tag; needs an online login) |
+| 2026-12-26 | Windows 11 | none | none | Catalog: screen width at the end of a file name | Pass |
+| 2026-12-26 | Windows 11 | K1 | 6300 | agneay/j2me-100-games (MIT), 98 new files, folder_report | Pass, 98 of 98, about 0.5 s each |
+| 2026-12-27 | Windows 11 | K1 | 6300 | 9 open-source games (Bomber 2, Bombman x2, jtReversi, MobileBG, Pocket Sudoku, Bomber Spectrum, Solitaire4j, MegaBlock), folder_report | Pass, 9 of 9, 0.57 s total |
+
+## Manual results
+
+| Date | Tester | Platform | Engine | What | Result |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-26 | Claude | Browser pane, Windows 11 | K1 | Drop four games and one `.fls` file | Pass; `.fls` refused with a message |
+| 2026-12-26 | Claude | Browser pane, Windows 11 | K1 | Lost Keep: play, reload page, resume | Pass, same menu row |
+| 2026-12-26 | Claude | Browser pane, Windows 11 | K1 | Lost Keep: on-screen OK key, switch 6300 to 6610, exit | Pass |
+| 2026-12-26 | Claude | Browser pane, Windows 11 | K1 | Two Down presses sent back to back | **Fail**: one was missed |
+| 2026-12-26 | Claude | Browser pane, Windows 11 | K1 | Shooter, Oki, Picross: open and draw | Pass; not played through |
+| 2026-12-26 | Claude | Browser pane, Windows 11 | K1 | Remove Picross and its saves | Pass |
+| 2026-12-26 | Claude | Browser pane, Windows 11 | K1 | Portrait 460×820 and landscape 780×380 layout | Pass |
+| 2026-12-26 | Claude | Desktop app, Windows 11 | K1 | Open and stay running for 8 seconds | Pass; nothing else tried |
+| 2026-12-26 | Claude | Browser pane, Windows 11 | K1 | Drop 26 games at once, scroll the library | Pass |
+| 2026-12-26 | Claude | Browser pane, Windows 11 | K1 | Sudoku (Ströbel): choose level, create puzzle | Pass; soft keys have no labels |
+| 2026-12-26 | Claude | Screens captured without a window | K1 | First screen of each new game | Real title, menu or play screen, no error screens |
+| 2026-12-26 | Claude | Screens captured without a window | K1 | RogueLikeMobile, Sokoban (Tux), Sudoku (Parker), Dungeons of Hack: about 20 seconds with keys | Pass |
+
+## Tests still needed
+
+- Play the new games properly; most were only checked on their first screens.
+- The slow games in a release build.
+- Desktop app: add by picker and by drop, play, close, reopen, resume.
+- Sound: effects, and MIDI with a soundfont, on desktop and in the browser.
+- Touch on the Nokia 5800 profile, and the keypad on a real phone.
+- Every phone model; only the 6300 and 6610 have been used.
+- High scores surviving Restart and a change of phone.
+- A damaged save, a full disk or full browser storage, and a game that crashes.
+- Linux and macOS builds, and Firefox and Safari.
+- Larger commercial games, including 3D ones, from the user's own copies (folder report above).
