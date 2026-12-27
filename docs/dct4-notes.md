@@ -340,3 +340,53 @@ Open: without a tick the CPU sits in an idle loop at `0x01541D48`; with `--tick 
 it takes 14 ticks and then calls `hw_reset_generate` (watchdog likely: `Start ASIC WD` / `Start SW WD`).
 Next: find the timer that drives group 2 bit 2 (writes to `0x0601010A`-`0x06010132`) and the watchdog
 (feed register) so the OS can run.
+
+## Research: ngfxe, an open DCT4 emulator (2026-12-27)
+
+Found while searching GitHub: **ngfxe** ([djr-747/ngfxe](https://github.com/djr-747/ngfxe), mirror
+defteame/ngfxe, MPL-2.0, Rust, by the author of the DCT3 emulator). It runs real firmware on UPP phones
+(6220, 6610i, 3220, 5140, 7250i; 3100 and others listed elsewhere), with the Lead3 DSP in full and an
+emulated GSM network; TIKU (6230) is being brought up. Clone in `resources/tools/ngfxe` (commit `e9b41ea`).
+
+- Its catalogue lists the **2600 classic RM-340/RM-341 as UPP8M v6.11, UEMCLite v3.0, family `upp`**
+  (versions 05.21-07.60). So the 2600c-2 sits in ngfxe's main family even though its firmware names TIKU.
+- Licence: MPL-2.0 is file-level copyleft and works with our GPL-3 app. We use its documented facts and
+  reimplement them; copying a file would keep that file MPL-2.0 with its notice.
+- Other projects seen: x1ongzhu/nokia_6600_recomp (UPP_WD2 Symbian, boot notes), Mr-Kumar-Abhishek/nokia1100
+  (bare-metal Rust OS for UPP2M, a minimal boot reference), bitplane/nokia-dct3-re (MAME, DCT3).
+
+Facts taken from ngfxe's `ngfxe-ip-upp/src/ctsi.rs` (CTSI = interrupt controller + MCU timer, `0x06010000`):
+
+| Offset | Register | Behaviour |
+| --- | --- | --- |
+| `+0x00` | CTSIARR | bit 9 busy (reads 0); writing 4 or 8 = software reset |
+| `+0x08+4g` | IMSR (mask set) | write 1 = disable source bits |
+| `+0x0A+4g` | IMCR (mask clear) | write 1 = enable; reads back the enabled bits |
+| `+0xB8`, `+0xBA`, `+0x100..+0x108` | IIDR (pending) | write 1 to clear; group 2 also shows bits 14-11 (software interrupts) |
+| `+0x24` / `+0x26` | IMMR / IMMCVR | command `0x10` depth+1, `0x08` depth-1, `0x04` depth 0; IRQ only at depth 0 |
+| `+0x28` / `+0x2A` | FMMR / FMMCVR | same for FIQ (groups 0-1 are FIQ, 2-6 IRQ) |
+| `+0x112` | MTPCR | prescale counter, down from MTPLR |
+| `+0x114` | MTPLR | prescaler load, 0x9F = divide by 160, input 32,768 Hz |
+| `+0x116` | MTCR | free-running 16-bit counter |
+| `+0x118` | MTITR | match: **OS tick = group 2 bit 7 (source 0x408)** |
+| `+0x10E` | CTCWCR | call timer word; 1 ms call timer = group 2 bit 0 (0x40F) |
+
+Group 2 sources by bit: 15 UEM (0x400), 14-11 software (0x401-0x404), 10/9 MDI DSP messages, 8 registered
+time event (SCC = RET), 7 OS tick, 0 call timer. UEM (ngfxe `ngfxe-pmic-uem`): CBUS device 1, 32 registers,
+`UEMStatusR` 0x1F (bit 1 power key, bit 3 charger), ADC control `CBCtrlR` 0x19 (channel bits 15-12, start bit
+11) with 10-bit results, channels 1 BTEMP, 6 BSI, 9 VCHAR, 12 VBAT; **watchdog `WDR` 0x12** (firmware reloads
+it with 0x20 = 32 s; 0 means power off).
+
+My earlier guesses this corrected: `+0x08` was not "ack" (it is mask set); the mask must accumulate; the
+OS tick is bit 7, not bit 2 (bit 2 is source 0x40D: firing it caused the reset after 14 "ticks").
+
+## P12 result (2026-12-27)
+
+Engine changes: CTSI with real mask set/clear, pending latches, IRQ/FIQ depth, FIQ delivery, and the MCU timer
+(MTCR from 32,768 Hz ÷ (MTPLR+1), tick when MTCR reaches MTITR, `Config::instr_per_32k` = 793 ≈ 26 MHz).
+Idle loops now **skip ahead to the next scheduled interrupt**.
+
+2600c-2: 119 interrupts taken in 3 billion instructions; start-up completes:
+`Resume MTC_CTRL_TASK` → `st_background_selftests_run()` → `os_reg_event_mode_start()` → **`mtc_idle_loop()`**.
+Then `hw_reset_generate(0x18)`, called from `0x01679124` when an event value equals `0xA1`, most likely the
+control task acting on the failed start-up self-tests (`SELFTEST_FAIL:FATAL`). Next: P10, the self-tests.

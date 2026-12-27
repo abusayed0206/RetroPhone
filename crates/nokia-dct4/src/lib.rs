@@ -34,6 +34,8 @@ pub struct Machine {
     pub semihosting_calls: u64,
     pub breakpoints: Vec<u32>,
     pub irqs_taken: u64,
+    /// Instructions skipped while idling until the next interrupt.
+    pub idle_skipped: u64,
     /// (ROM entry, caller) -> calls, and the arguments of the last call.
     pub rom_callers: BTreeMap<(u32, u32), (u64, [u32; 4])>,
     /// Stack words at the last call of each ROM entry (to find callers further up).
@@ -56,6 +58,7 @@ impl Machine {
             semihosting_calls: 0,
             breakpoints: Vec::new(),
             irqs_taken: 0,
+            idle_skipped: 0,
             rom_callers: BTreeMap::new(),
             rom_stack: BTreeMap::new(),
         }
@@ -172,6 +175,11 @@ impl Machine {
                 continue;
             }
             self.bus.now = self.steps;
+            if self.cpu.fiq_enable() && self.bus.fiq_line() {
+                self.cpu.exception(Exception::FastInterrupt);
+                self.irqs_taken += 1;
+                continue;
+            }
             if self.cpu.irq_enable() && self.bus.irq_line() {
                 self.cpu.exception(Exception::Interrupt);
                 self.irqs_taken += 1;
@@ -189,7 +197,15 @@ impl Machine {
             if pc == poll.0 && self.bus.cbus_log.len() == polled_before {
                 poll.1 += 1;
                 if poll.1 > POLL_LIMIT {
-                    return Stop::Polling { pc, addr: 0 };
+                    // An idle loop: jump to the next scheduled interrupt if there is one, else stop.
+                    match self.bus.next_due() {
+                        Some(due) if due > self.steps && due < end => {
+                            self.idle_skipped += due - self.steps;
+                            self.steps = due;
+                            poll.1 = 0;
+                        }
+                        _ => return Stop::Polling { pc, addr: 0 },
+                    }
                 }
             } else if self.pc() < pc || self.pc() > pc + 64 {
                 poll = (pc, 0); // only count tight loops: the next pc jumped back

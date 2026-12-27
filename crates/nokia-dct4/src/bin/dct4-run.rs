@@ -1,6 +1,6 @@
 //! Runs DCT4 firmware prepared by tools/dct4_prepare.py and reports how far it got.
 //!
-//! usage: dct4-run <flash.plain> <flash.raw> <code-end hex> [--max N] [--flash-id 0089:8981] [--break ADDR]... [--mmio] [--png FILE] [--dump FILE] [--tick PERIOD]
+//! usage: dct4-run <flash.plain> <flash.raw> <code-end hex> [--max N] [--flash-id 0089:8981] [--break ADDR]... [--mmio] [--png FILE] [--dump FILE]
 
 use nokia_dct4::{Bus, Config, Machine};
 use std::time::Instant;
@@ -38,13 +38,6 @@ fn main() {
             "--flash-id" => cfg.flash_id = args[i + 1].split(':').map(|w| hex(w) as u16).collect(),
             "--break" => breaks.push(hex(&args[i + 1]) as u32),
             "--png" => png_path = Some(args[i + 1].clone()),
-            "--tick" => {
-                cfg.os_tick = Some((
-                    2,
-                    1 << 2,
-                    args[i + 1].replace('_', "").parse().expect("--tick PERIOD"),
-                ))
-            }
             "--dump" => dump_path = Some(args[i + 1].clone()),
             other => panic!("unknown option {other}"),
         }
@@ -68,8 +61,12 @@ fn main() {
         m.rom_calls, m.semihosting_calls
     );
     println!(
-        "interrupts: {} raised, {} taken; pending {:04x?}; masks {:04x?}",
-        m.bus.irqs_raised, m.irqs_taken, m.bus.irq_pending, m.bus.irq_mask
+        "interrupts: {} raised, {} taken; pending {:04x?}; enabled {:04x?}; idle skipped {}",
+        m.bus.irqs_raised,
+        m.irqs_taken,
+        m.bus.irq_pending,
+        m.bus.irq_masked.map(|x| !x),
+        m.idle_skipped
     );
     for ((entry, lr), (n, a)) in &m.rom_callers {
         println!("  ROM {entry:#x} from {lr:#010x}: {n} calls, last args {a:08x?}");

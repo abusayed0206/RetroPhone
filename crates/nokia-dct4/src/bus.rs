@@ -11,22 +11,25 @@ pub const RAW_ALIAS: u32 = 0x0800_0000; // same flash, not descrambled
 pub const ROM: u32 = 0x0084_0000;
 pub const ROM_END: u32 = 0x0090_0000;
 const CTSI: u32 = 0x0601_0000; // reset / clock control; +2 bits 3-6 = clock mode
-const TIMER: u32 = 0x0601_0100; // +0x12: 16-bit down-counter
 const CBUS: u32 = 0x0601_0400; // serial bus to the UEM power chip
 const UEM_ADC_RESULT: u8 = 0x1A;
 const DMA: u32 = 0x0610_0000; // DMA controller; channel n registers at DMA + 0x10 * n (n >= 1)
-/// Interrupt groups 0-6: status registers (pending bits) and their ack / mask registers
-/// (dispatcher 0x010831BC, group table in RAM at 0x2690 on the 2600c-2).
-const IRQ_STATUS: [u32; 7] = [
-    0x0601_00B8,
-    0x0601_00BA,
-    0x0601_0100,
-    0x0601_0102,
-    0x0601_0104,
-    0x0601_0106,
-    0x0601_0108,
-];
-const IRQ_ACK0: u32 = 0x0601_0008; // group g: ack at +4g, mask at +4g+2
+/// CTSI, the interrupt controller and MCU timer (facts from ngfxe's `ngfxe-ip-upp::ctsi`, MPL-2.0, and the
+/// 2600c-2 dispatcher 0x010831BC). Group g: pending latch (write 1 to clear) at IIDR, mask set (disable) at
+/// +0x08+4g, mask clear (enable; reads back the enabled bits) at +0x0A+4g. Groups 0-1 are FIQ, 2-6 IRQ.
+const IIDR: [u32; 7] = [0x00B8, 0x00BA, 0x0100, 0x0102, 0x0104, 0x0106, 0x0108];
+const IMMR: u32 = CTSI + 0x24; // IRQ master command: 0x10 depth+1, 0x08 depth-1, 0x04 depth 0
+const IMMCVR: u32 = CTSI + 0x26; // IRQ-disable nesting depth
+const FMMR: u32 = CTSI + 0x28;
+const FMMCVR: u32 = CTSI + 0x2A;
+const MTPCR: u32 = CTSI + 0x112; // MCU timer prescale counter (counts down from MTPLR)
+const MTPLR: u32 = CTSI + 0x114; // prescaler load (firmware writes 0x9F: divide by 160)
+const MTCR: u32 = CTSI + 0x116; // free-running 16-bit counter
+const MTITR: u32 = CTSI + 0x118; // match: the OS tick fires when MTCR reaches it
+/// Group 2 bits 14-11: level-high MCU software interrupts, pending whenever read.
+const SWINT: u16 = 0x7800;
+/// OS tick (source 0x408): group 2 bit 7.
+pub const IRQ_OS_TICK: (usize, u16) = (2, 1 << 7);
 /// DMA done: group 2 bit 6 (handler 0x01082F1D); raised this many instructions after a transfer.
 pub const IRQ_DMA: (usize, u16) = (2, 1 << 6);
 const DMA_IRQ_DELAY: u64 = 2_000;
@@ -44,10 +47,8 @@ pub struct Config {
     pub uem: Vec<(u8, u16)>,
     /// UEM ADC result for every channel.
     pub adc: u16,
-    /// CPU instructions per timer tick.
-    pub timer_div: u64,
-    /// OS tick interrupt: (group, bit mask, period in instructions). Raised while unmasked.
-    pub os_tick: Option<(usize, u16, u64)>,
+    /// CPU instructions per edge of the 32,768 Hz timer clock (about 26 MHz / 32,768).
+    pub instr_per_32k: u64,
 }
 
 impl Default for Config {
@@ -66,10 +67,7 @@ impl Default for Config {
             ],
             uem: vec![(0x1F, 0x0002)],
             adc: 0x0200,
-            timer_div: 64,
-            // Off by default: with group 2 bit 2 every 50,000 instructions the 2600c-2 runs 14 ticks
-            // and then resets itself (watchdog?). Enable with dct4-run --tick while P12 continues.
-            os_tick: None,
+            instr_per_32k: 793,
         }
     }
 }
@@ -104,12 +102,16 @@ pub struct Bus {
     pub lcd: Lcd,
     /// Pending interrupt bits per group.
     pub irq_pending: [u16; 7],
+    /// Disabled (masked) bits per group; all masked at reset.
+    pub irq_masked: [u16; 7],
+    pub irq_depth: u16,
+    pub fiq_depth: u16,
+    /// When the OS tick is next due (instruction count).
+    tick_due: u64,
     /// Interrupts to raise later: (instruction count, group, bits).
     pub irq_events: Vec<(u64, usize, u16)>,
     pub irqs_raised: u64,
-    pub irq_mask: [u16; 7],
     next_event: u64,
-    next_tick: u64,
     pub dma_transfers: u64,
     cfg: Config,
 }
@@ -172,11 +174,13 @@ impl Bus {
             serial_log: Vec::new(),
             lcd: Lcd::default(),
             irq_pending: [0; 7],
+            irq_masked: [0xFFFF; 7],
+            irq_depth: 0,
+            fiq_depth: 0,
+            tick_due: u64::MAX,
             irq_events: Vec::new(),
             irqs_raised: 0,
-            irq_mask: [0; 7],
             next_event: u64::MAX,
-            next_tick: 0,
             dma_transfers: 0,
             cfg,
         }
@@ -261,9 +265,15 @@ impl Bus {
     fn mmio_read(&mut self, addr: u32, size: usize) -> u32 {
         let v = match addr {
             0x0600_8000 | 0x0600_9000 => self.reg(addr) | 1, // clock/PLL lock bit
-            a if a == TIMER + 0x12 => (0u64.wrapping_sub(self.now / self.cfg.timer_div)) as u16,
-            a if IRQ_STATUS.contains(&a) => {
-                self.irq_pending[IRQ_STATUS.iter().position(|&x| x == a).unwrap_or(0)]
+            MTPCR => {
+                let load = self.mtplr() as u64 + 1;
+                (self.mtplr() as u64 - (self.now / self.cfg.instr_per_32k) % load) as u16
+            }
+            MTCR => self.mtcr(),
+            IMMCVR => self.irq_depth,
+            FMMCVR => self.fiq_depth,
+            a if (CTSI..CTSI + 0x110).contains(&a) && self.ctsi_read(a - CTSI).is_some() => {
+                self.ctsi_read(a - CTSI).unwrap_or(0)
             }
             a if a == CBUS + 0x22 => self.reg(addr) | 0x400, // transfer finished
             a if a == CBUS + 0x2A => self.reg(addr) | 0x0003, // serial status: data ready, done
@@ -295,13 +305,14 @@ impl Bus {
         {
             self.serial_log.push((addr, v));
         }
-        if (IRQ_ACK0..IRQ_ACK0 + 28).contains(&addr) {
-            let g = ((addr - IRQ_ACK0) / 4) as usize;
-            if (addr - IRQ_ACK0).is_multiple_of(4) {
-                self.irq_pending[g] &= !v; // write 1 to clear
-            } else {
-                self.irq_mask[g] = v;
-            }
+        if (CTSI..CTSI + 0x110).contains(&addr) {
+            self.ctsi_write(addr - CTSI, v);
+        }
+        match addr {
+            IMMR => cmd(&mut self.irq_depth, v),
+            FMMR => cmd(&mut self.fiq_depth, v),
+            MTITR => self.schedule_tick(),
+            _ => {}
         }
         if addr == LCD_CMD {
             self.lcd.command(v as u8);
@@ -339,16 +350,68 @@ impl Bus {
 }
 
 impl Bus {
-    /// Raises due interrupt events; true when an enabled interrupt is pending.
-    pub fn irq_line(&mut self) -> bool {
-        if let Some((g, bits, period)) = self.cfg.os_tick
-            && self.now >= self.next_tick
-        {
-            self.next_tick = self.now + period;
-            if self.irq_mask[g] & bits != 0 {
-                self.irq_pending[g] |= bits;
-                self.irqs_raised += 1;
+    fn mtplr(&self) -> u16 {
+        self.regs.get(&MTPLR).copied().unwrap_or(0x9F)
+    }
+
+    /// Instructions per MTCR count.
+    fn mtcr_period(&self) -> u64 {
+        (self.mtplr() as u64 + 1) * self.cfg.instr_per_32k
+    }
+
+    fn mtcr(&self) -> u16 {
+        (self.now / self.mtcr_period()) as u16
+    }
+
+    /// Next time MTCR reaches MTITR.
+    fn schedule_tick(&mut self) {
+        let target = self.reg(MTITR);
+        let dist = match target.wrapping_sub(self.mtcr()) {
+            0 => 0x1_0000u64,
+            d => d as u64,
+        };
+        let period = self.mtcr_period();
+        self.tick_due = (self.now / period + dist) * period;
+    }
+
+    /// Group registers of the interrupt controller, by offset.
+    fn ctsi_read(&self, off: u32) -> Option<u16> {
+        for g in 0..7 {
+            if off == IIDR[g] {
+                return Some(self.irq_pending[g] | if g == 2 { SWINT } else { 0 });
             }
+            if off == 0x08 + 4 * g as u32 {
+                return Some(self.irq_masked[g]);
+            }
+            if off == 0x0A + 4 * g as u32 {
+                return Some(!self.irq_masked[g]);
+            }
+        }
+        None
+    }
+
+    fn ctsi_write(&mut self, off: u32, v: u16) {
+        for g in 0..7 {
+            if off == IIDR[g] {
+                self.irq_pending[g] &= !v;
+            } else if off == 0x08 + 4 * g as u32 {
+                self.irq_masked[g] |= v;
+            } else if off == 0x0A + 4 * g as u32 {
+                self.irq_masked[g] &= !v;
+            }
+        }
+    }
+
+    fn live(&self, g: usize) -> u16 {
+        (self.irq_pending[g] | if g == 2 { SWINT } else { 0 }) & !self.irq_masked[g]
+    }
+
+    /// Raises due events; true when an unmasked IRQ is pending and the IRQ depth is 0.
+    pub fn irq_line(&mut self) -> bool {
+        if self.now >= self.tick_due {
+            self.irq_pending[IRQ_OS_TICK.0] |= IRQ_OS_TICK.1;
+            self.irqs_raised += 1;
+            self.tick_due += 0x1_0000 * self.mtcr_period(); // until MTITR is written again
         }
         if self.now >= self.next_event {
             let now = self.now;
@@ -370,7 +433,18 @@ impl Bus {
                 .min()
                 .unwrap_or(u64::MAX);
         }
-        (0..7).any(|g| self.irq_pending[g] & self.irq_mask[g] != 0)
+        self.irq_depth == 0 && (2..7).any(|g| self.live(g) != 0)
+    }
+
+    /// The next instruction count at which an interrupt is scheduled, if any.
+    pub fn next_due(&self) -> Option<u64> {
+        let d = self.tick_due.min(self.next_event);
+        (d != u64::MAX).then_some(d)
+    }
+
+    /// True when an unmasked FIQ source (groups 0-1) is pending and the FIQ depth is 0.
+    pub fn fiq_line(&self) -> bool {
+        self.fiq_depth == 0 && (0..2).any(|g| self.live(g) != 0)
     }
 
     /// DMA channel at `ch`: +4 = byte count - 1, +8/+A = destination, +C/+E = source (2600c-2 0x01082F38).
@@ -391,6 +465,16 @@ impl Bus {
                 self.write(dst + i, 1, b as u32);
             }
         }
+    }
+}
+
+/// IRQ / FIQ master command (ngfxe `mm_cmd`).
+fn cmd(depth: &mut u16, v: u16) {
+    match v {
+        0x10 => *depth = depth.saturating_add(1),
+        0x08 => *depth = depth.saturating_sub(1),
+        0x04 => *depth = 0,
+        _ => {}
     }
 }
 

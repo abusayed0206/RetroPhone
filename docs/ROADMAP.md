@@ -130,9 +130,9 @@ resources/firmware/DCT4_unpacked/RM-340_07.60` and run the probe command it prin
 | P7 | LCD: find the display driver writes (128×160 TFT, 16-bit colour), dump the frame buffer as PNG | P5, P6 | PNG of the first 2600c-2 screen | moved to P11 (Rust engine) |
 | P8 | Keypad matrix and power key; boot to standby | P7 | standby PNG; a key press changes it | todo |
 | P9 | Move the device models from the Python probe into a real engine (Rust crate `nokia-dct4`, fast ARM interpreter, our code) and add it as a backend | P8, A6 | the 2600c-2 boots inside the app | in progress 2026-12-27: crate + `dct4-run` done, 34 M instr/s, 2600c-2 reaches self-tests and LCD power-on; app backend later |
-| P10 | Self-tests: find which fail (`st_startup_selftests_run`) and model what they check | P9 | no `SELFTEST_FAIL` | todo |
+| P10 | Self-tests: find which fail (`st_startup_selftests_run`) and model what they check; ngfxe's TIKU/UPP notes list what they touch (ACCIF, pin functions, GPIO, keys, FM tuner) | P9 | no `SELFTEST_FAIL`; no reset after `mtc_idle_loop()` | **next** |
 | P11 | LCD controller + DMA in the engine; frame buffer to PNG (`dct4-run --png`) | P9 | first 2600c-2 screen as PNG | done 2026-12-27: `docs/screenshots/2600c2-first.png` (first DMA piece: white start-up clear) |
-| P12 | (in progress 2026-12-27: controller + DMA-done done, full frames; OS tasks resumed; tick + watchdog open) Interrupt controller: DMA-done (to finish frames) and OS timer interrupts. Vectors in RAM at 0x20 (IRQ handler found in the 3100 at 0x0130E720); interrupt source table near `0x06010554`/`0x06010500` | P11 | full frames; OS tasks run; standby screen | todo |
+| P12 | (done 2026-12-27 with ngfxe's CTSI facts: masks, depth, MCU timer OS tick, idle skip; start-up reaches `mtc_idle_loop()`, then a reset on failed self-tests) Interrupt controller: DMA-done (to finish frames) and OS timer interrupts. Vectors in RAM at 0x20 (IRQ handler found in the 3100 at 0x0130E720); interrupt source table near `0x06010554`/`0x06010500` | P11 | full frames; OS tasks run; standby screen | todo |
 
 ## Stage N: newer phones (revised 2026-12-27, user asked for the 2600 classic)
 
