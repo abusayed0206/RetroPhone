@@ -161,7 +161,7 @@ impl Wiring {
         match addr {
             TIFCTLPC => self.tif_lo = v,
             TIFCTHPC => self.tif_hi = v,
-            a if a >= PUP && a < PUP + 0x50 => {
+            a if (PUP..PUP + 0x50).contains(&a) => {
                 let off = a - PUP;
                 if let Some(b) = PSR.iter().position(|&o| o == off) {
                     self.out[b] |= v;
