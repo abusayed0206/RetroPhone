@@ -104,6 +104,30 @@ So no assembly step is needed. Knobs (from `tools/boot_trace_config.c`): firmwar
 
 Checked from headers: `NHM5NY06.390` starts at 0x200000 (MCU), `NHM5NY06.39E` at 0x340000 (PPM).
 
+## Priority now (2026-12-27): Nokia 2600c-2 boots in the emulator
+
+The user's top goal. Path: our own DCT4 engine, grown with `tools/dct4_probe.py` on the 3100 until the
+2600c-2 firmware arrives, then switched to the 2600c-2.
+
+**Firmware:** version **07.60** is the latest. A Care Suite set is three files, `rm340__07.60.mcusw`
+(MCU), `rm340__07.60.ppm_<xx>` (language) and `rm340__07.60.image_<xx>` (content), per a Russian
+download page found 2026-12-27. Nokia's servers (Navifirm) are gone, so copies exist only on third-party
+file sites. **Claude does not download them** (untrusted sources); the user fetches them and puts them in
+`resources/firmware/DCT4/RM-340/`. Then: `python tools/dct4_prepare.py resources/firmware/DCT4/RM-340
+resources/firmware/DCT4_unpacked/RM-340_07.60` and run the probe command it prints.
+
+| ID | Task | Needs | Done when | Status |
+| --- | --- | --- | --- | --- |
+| P1 | Own descrambler (`tools/dct4_crypt.py`, MIT port of nokia-recomp's, tables credited) | — | byte-identical to the approved nokia-recomp output on 3100 MCU and PPM | done 2026-12-27 |
+| P2 | One-step prepare for a firmware folder (`tools/dct4_prepare.py`) | P1 | 3100 folder gives `mcu.plain`, `mcu.raw`, 21 PPMs | done 2026-12-27 |
+| P3 | **User** puts the RM-340 files in `resources/firmware/DCT4/RM-340/` | — | files present | waiting for user |
+| P4 | Prepare and inspect the 2600c-2 firmware: key, flash ranges, strings (`Nokia2600c`, version), reset path; compare with the 3100 in `docs/dct4-notes.md` | P3 | notes section "2600c-2 firmware" | todo |
+| P5 | Run the probe on the 2600c-2 with every 3100 device model; fix what differs (UPP8M v6.11, UEMCLite, bigger flash) | P4 | it reaches `HW init done, entering main().` | todo |
+| P6 | Call timer and interrupts (shared with N5; can be done on the 3100 first) | — | the OS gets past `hw_call_timer.c` | in progress |
+| P7 | LCD: find the display driver writes (128×160 TFT, 16-bit colour), dump the frame buffer as PNG | P5, P6 | PNG of the first 2600c-2 screen | todo |
+| P8 | Keypad matrix and power key; boot to standby | P7 | standby PNG; a key press changes it | todo |
+| P9 | Move the device models from the Python probe into a real engine (Rust crate `nokia-dct4`, fast ARM interpreter, our code) and add it as a backend | P8, A6 | the 2600c-2 boots inside the app | todo |
+
 ## Stage N: newer phones (revised 2026-12-27, user asked for the 2600 classic)
 
 **B1 result changes the plan:** the RM-340 service manual says the 2600 classic is built on the **UPP8M**
