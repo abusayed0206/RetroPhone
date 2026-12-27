@@ -152,6 +152,7 @@ PASS does not prove the picture is right, so look at new games in the app too.
 
 | Date | Tester | Platform | Engine | What | Result |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-27 | user | Windows 11, WSLg | DCT3 `ae58fee` SDL GUI | 3410 v5.46 and 3310 v6.39 booted live; menus and games work | Pass |
 | 2026-12-26 | Claude | Browser pane, Windows 11 | K1 | Drop four games and one `.fls` file | Pass; `.fls` refused with a message |
 | 2026-12-26 | Claude | Browser pane, Windows 11 | K1 | Lost Keep: play, reload page, resume | Pass, same menu row |
 | 2026-12-26 | Claude | Browser pane, Windows 11 | K1 | Lost Keep: on-screen OK key, switch 6300 to 6610, exit | Pass |
