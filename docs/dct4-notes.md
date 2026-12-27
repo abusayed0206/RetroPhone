@@ -44,6 +44,28 @@ Facts for building a DCT4 emulator. Each line says where it comes from. Update a
   code) or model the peripheral so reads at `+0x0800_0000` stay raw. The firmware may read raw data on
   purpose, so the second is closer to the hardware.
 
+## 3100 descrambled (N3, 2026-12-27)
+
+Command (MIT tool from nokia-recomp, cloned in `resources/tools/nokia-recomp`):
+`python -I resources/tools/nokia-recomp/recompiler/dct4decrypt.py <rh19__06.110> <out.bin>`.
+MCU key found `0x9218`, PPM `.11a` key `0x19ED`. The output is 5,518,948 bytes from `0x0100_0000`
+and contains `Nokia3100` at `0x01249A64`, `Copyright (c) 2000 Nokia Mobile Phones`, `V 06.11` at
+`0x015358BC`, `MIDP-1.0`, and about 32,000 Thumb `push {..., lr}` bytes.
+
+- **Big-endian ARM** (like DCT3): `0x01000100` holds `EA016C7E` = `b 0x0105B300`.
+- `0x0100_0000`-`0x0100_0084`: plain header (`PeaK` marker at `0x01000028`). `0x0100_0088`: a table of
+  region bases: `0x01550000` (PPM, matches the PPM file), `0x02000000`, `0x02600000`, `0x02800000`.
+- Reset path (assumed entry `0x0100_0100`, the start of the ROM-checked megabyte):
+  1. `0x0105B300` (ARM): `mrs`/`msr` to mode `0x1B` (undefined) with SP `0x0003F104`, then mode
+     `0x13` (supervisor) with SP `0x0003F184`. So internal RAM sits low, around `0x0003_xxxx`.
+  2. `r8 = 0x0600_0000` (hardware registers), `r7 = 0x0601_0000`, `r3 = 0x0600_9000`; `bx` to Thumb.
+  3. `0x0105B340` (Thumb): `strh 0x0080 → 0x06010004`; `strh 0x0111 → 0x06009000`; short delay;
+     loop until `ldrh 0x06009000` has bit 0 set (likely clock/PLL lock).
+  4. SP = `0x0003EDC0`, jump to `0x012FCDC4` (Thumb), the C start-up.
+- Disassemble in WSL: `arm-none-eabi-objdump -D -b binary -m arm -EB [-M force-thumb]
+  --adjust-vma=0x01000000 --start-address=A --stop-address=B <out.bin>` (package
+  `binutils-arm-none-eabi`).
+
 ## CPU and platform (nokia-recomp README and `config/6100.toml`)
 
 - UPP ASIC with an ARM7TDMI (ARMv4T, ARM + Thumb) and a Lead DSP. Series 40 first edition, MIDP-1.0,

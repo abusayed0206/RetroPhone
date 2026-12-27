@@ -151,6 +151,8 @@ PASS does not prove the picture is right, so look at new games in the app too.
 | 2026-12-27 | WSL2 Ubuntu 24.04 | dct3-host (`-O2 -flto`) | 3310 | NHM-5 v6.39 + `v.1.pmm` via `smoke.py` | Pass: time prompt, OK answers "Invalid time"; 0.85x real time |
 | 2026-12-27 | Windows 11, Python 3 | tools/dpc.py | 3100 (RH-19) | `RH-19dp_v_9.00__mcu06.11.exe` → `archive.dpc` | Pass: 1,339 entries, stream size matches the table (93,475,247 bytes); MCU, 20 PPMs and 126 UCP images extracted; `--self-test` passes |
 | 2026-12-27 | Windows 11, Python 3, 7-Zip, unshield | tools/dct4_unpack.py | 45 DCT4 installers | `resources/firmware/DCT4/*.exe` | Pass: 25 MCU images (23 phone types); 16 packages have no MCU; 4 fail (not InstallShield: RH-18, RM-104 x2, RM-4) |
+| 2026-12-27 | Windows 11, Python 3 | tools/dct4_flash.py | 3100, 6100 | `rh19__06.110`, `rh19__06.11a`, `npl2__06.200` | Pass: all block header checksums match; self-test passes |
+| 2026-12-27 | Windows 11, Python 3 | nokia-recomp dct4decrypt.py (MIT) | 3100 | `rh19__06.110` (key 0x9218), `.11a` (key 0x19ED) | Pass: self-test; output has `Nokia3100`, `V 06.11`, MIDP-1.0 strings and ARM reset code |
 
 ## Manual results
 
