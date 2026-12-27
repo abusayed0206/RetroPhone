@@ -144,7 +144,43 @@ All start `A2 00 00 00 <u32 LE> 0E C8 ...`. That is not the DCT3 `0x0B` record f
 N3 decodes it. The `.dpc` also holds about 1,190 operator settings files (`.pp`, `.mcs`, `.ws2`, …)
 that Phoenix writes to the phone; we skip them for now.
 
-| N2 | Unpack all 45 DCT4 installers with N1; write which phones and versions have an MCU image | N1 | table in this file | todo |
+| N2 | Unpack all 45 DCT4 installers with N1; write which phones and versions have an MCU image | N1 | table in this file | done 2026-12-27: `tools/dct4_unpack.py`; 25 installers have an MCU, see N2 result |
+### N2 result
+
+`python tools/dct4_unpack.py resources/firmware/DCT4 resources/firmware/DCT4_unpacked "C:/Program Files/7-Zip/7z.exe" D:/temp/unshield/unshield.exe`
+(about 5 minutes, 1.2 GB out, git-ignored). It keeps MCU images and language packs. Add `--ucp` for
+content images. Phone names come from `resources/reference/phonedb3.htm`; codes it lacks are marked *.
+
+| Type | Phone | MCU image (version) | PPMs |
+| --- | --- | --- | --- |
+| RH-19 | 3100 / 3120 | `rh19__06.110` (6.11) | 21 |
+| RH-30 | 3200 | `rh3010pra05.340` (5.34) | 19 |
+| RH-9 | 3510i * | `rh9__05.350` (5.35) | 18 |
+| NPL-5 | 5140 | `npl4_npl5_50pra3.170` (3.17) | 11 |
+| RM-74 | 6030 | `rm74__y3.430` (y3.43) | 32 |
+| NPL-2 | 6100 | `npl2__06.200` (6.20), `npl2__06.310` (6.31) | 18 each |
+| NPL-3 | 6200 * | `npl360pr04.220` (4.22) | 2 |
+| RH-12 | 6230 | `rh12_28_11005.500` (5.50) | 20 |
+| RM-72 | 6230i (DCT4.5) | `rm72_73_11003.500`, `.880`, `.890` | 19-38 |
+| NPL-1 | 6310i | `npl110_7.000` (7.00) | 14 |
+| NHL-4U | 6610 * | `nhl4__05.650` (5.65) | 18 |
+| RM-37 | 6610i | `rm-3704.200` (4.20) | 17 |
+| NHM-1 | 6650 (3G) | `nhm1_05.400_bt` (5.40) | 6 |
+| NHL-6 | 6800 * | `nhl6_5105.460` (5.46) | 20 |
+| RH-23 | 7200 * | `rh23_33b40pra04.300` (4.30) | 19 |
+| NHL-4 | 7210 * | `nhl4__05.630` (5.63) | 18 |
+| NHL-4JX | 7250i * | `nhl4jx05.410` (5.41) | 18 |
+| RM-17 | 7260 | `rm17__05.100` (5.10) | 21 |
+| NMM-3 | 7600 (3G) | `nmm3_04.030_bt` (4.03) | 8 |
+| RM-13 | 8800 | `rm13_33_11004.160`, `.170` | 22 each |
+| NHM-4 | 8910 * | `nhm4__04.030` (4.03) | 16 |
+| NHM-4NX | 8910i | `nhm4nx5.310` (5.31) | 17 |
+| NPE-4 | unknown * | `npe4__05.100` (5.10) | 15 |
+
+No MCU (update or content-only packages): NHL-4U 13.1, NHM-7 (8310), NPL-5 18.1, RH-19 9.10/9.20,
+RH-30 17.1, RM-13 153.1, RM-17 5.10/5.20, RM-37 7.1/7.2, RM-72 134.1/134.2, NPM-9 (6510).
+Not InstallShield, unpacker needed: RH-18 (1100), RM-104 (5140i) x2, RM-4.
+
 | N3 | Read the 3100 MCU image: format (WinTesla records?), load address, entry point, Thumb/ARM | N1 | notes in `docs/dct4-notes.md` | todo |
 | N4 | `dct4-probe`: run the MCU image on the DCT3 engine's ARM core (`src/core/dct3_core.h` takes I/O hooks) and log every hardware register access until it stops | N3 | log of the first registers touched and where boot halts | todo |
 | N5 | Map the hardware from N4: UPP ASIC timers, interrupts, keypad, LCD controller, CCONT/UEM power chip. Reuse public DCT4 notes (Blacksphere, Nokix, osmocom list) | N4 | each register group named in `docs/dct4-notes.md` | todo |

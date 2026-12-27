@@ -22,6 +22,12 @@ Open work only, most important first in each group. Remove an item when it is do
   tell the player before the first autosave replaces them.
 - Phone firmware (`.fls`) and Symbian (`.sis`) files are not supported.
 
+## Firmware unpacking
+
+- RH-18 (1100), RM-104 (5140i) and RM-4 installers are not InstallShield (no `data1.cab`); find their format.
+- The `.dpc` files also carry operator settings (`.pp`, `.mcs`, `.ws2`, ...) that Phoenix writes after
+  flashing. Real phones had them; a booted emulator may need some (default profile, colour scheme).
+
 ## Catalog
 
 - `resources/j2me-full-romset/Photos/` holds 1,366 screenshots named by number (`photo_1000@...jpg`),
