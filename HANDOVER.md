@@ -41,7 +41,7 @@ DCT3 engine source: `resources/tools/nokia-dct3-emulator` (djr-747, commit `ae58
 
 ## Next steps
 
-1. Continue the roadmap at the first open task (A1 was started 2026-12-27; see its status).
+1. Continue the roadmap at the first open task. Done so far: D1, D2, D3 (user confirmed 3410 and 3310 run live in WSLg), A1, A2. Next: A3 (Phones tab) or D4 (`dct3-host`).
 2. Local builds are allowed (WSL too).
 
 ## What the user decided

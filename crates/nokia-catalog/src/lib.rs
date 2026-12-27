@@ -1,5 +1,7 @@
 //! Identifies imported games and matches them to Nokia handsets.
 
+pub mod firmware;
+
 use nokia_core::{Family, Firmware, FirmwareEngine, Phone};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;

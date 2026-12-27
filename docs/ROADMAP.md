@@ -36,7 +36,7 @@ Engine notes:
 | ID | Task | Needs | Done when | Status |
 | --- | --- | --- | --- | --- |
 | A1 | Phone list as data: extend `PHONES` with family, Java support and firmware engine + product code | — | unit test: every phone has an engine | done 2026-12-27: `Phone.family/java/firmware`, 14 phones (6 DCT3, N-Gage added); games match `java_phones()` only. Keypad layout per phone moves to D7 |
-| A2 | Firmware scanner: find DCT3 packs and EKA2L1 ROMs under a user folder and match them to phones by product code (NHM-5 → 3310) | A1 | test maps all six packs in `resources/firmware/DCT3` | todo |
+| A2 | Firmware scanner: find DCT3 packs under a user folder and match them to phones by product code (NHM-5 → 3310) | A1 | test maps all six packs in `resources/firmware/DCT3` | done 2026-12-27: `nokia_catalog::firmware::scan_dct3`. EKA2L1 ROMs move to S3 |
 | A3 | Home screen with two tabs: **Phones** (grid, a badge saying "boots" / "needs firmware" / "Java shell") and **Games** (current catalog) | A1 | manual check: both tabs show; clicking a phone opens a detail page | todo |
 | A4 | Game categories: genre, publisher, screen size, engine; keyword search | — | search "racing 240x320" returns matching games | todo |
 | A5 | `.jar` installer: pick or drop a `.jar`/`.jad`, choose a phone, copy into the app library under that phone; refuse files that are not MIDlets | A1 | test installs a fixture `.jar` and rejects a text file | todo |
