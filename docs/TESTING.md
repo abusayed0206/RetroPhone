@@ -147,6 +147,8 @@ PASS does not prove the picture is right, so look at new games in the app too.
 | 2026-12-27 | WSL2 Ubuntu 24.04 | DCT3 `ae58fee` HLE v2 | 3330 | NHM-6 v4.50 + virgin EEPROM | Pass: boots to "Time: hh:mm" prompt |
 | 2026-12-27 | WSL2 Ubuntu 24.04 | DCT3 `ae58fee` HLE v2 | 2100 | NAM-2 v5.84, no EEPROM file | Fail: "CONTACT SERVICE" (engine profile is a scaffold; try `2100sharp.pmm` or the engine's factory EEPROM) |
 | 2026-12-27 | WSL2 Ubuntu 24.04 | DCT3 `ae58fee` HLE v2 | 5210 | NSM-5 v5.40 + virgin EEPROM | Fail: "CONTACT SERVICE" (engine profile is a scaffold) |
+| 2026-12-27 | WSL2 Ubuntu 24.04 | dct3-host (engine `ae58fee`, HLE, `-O2`) | 3410 | NHM-2 v5.46 + virgin EEPROM via `smoke.py` | Pass: standby, left soft key opens Menu > Messages; 0.89x real time; 53 s identity search at boot |
+| 2026-12-27 | WSL2 Ubuntu 24.04 | dct3-host (`-O2 -flto`) | 3310 | NHM-5 v6.39 + `v.1.pmm` via `smoke.py` | Pass: time prompt, OK answers "Invalid time"; 0.85x real time |
 
 ## Manual results
 

@@ -4,6 +4,12 @@ Open work only, most important first in each group. Remove an item when it is do
 
 ## Engine and formats
 
+- dct3-host runs at 0.85-0.89x real time in WSL (`-O2 -flto`), while the engine's SDL app reached
+  1.00x for the user. Compare its build flags (PGO, `-O3`) and whether it skips idle CPU time.
+- A blank settings file (`3410 virgin eeprom.pmm`) makes every boot search 16.7 M keys for the phone
+  identity (53 s). Keep the phone's own settings after the first boot (task D9) so this runs once,
+  or use the engine's identity manifest.
+
 - Kilox cannot start Sudoku J2ME: `UnresolvedField` at pc 20. Find the field, then report it upstream.
 - Stalker and Transforma123 need about 0.25 s per frame, CovertOps 3D about 0.1 s, so they lag. Word
   Snake takes over 15 s to start. Profile the engine, then add all four to the automatic tests.

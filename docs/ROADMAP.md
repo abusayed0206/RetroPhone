@@ -49,7 +49,7 @@ Engine notes:
 | D1 | Settle the DCT3 licence: read every licence header and `third_party/` notice; write the result here | — | this file names the licence of each part | done 2026-12-27, see notes |
 | D2 | Find which of our files the engine accepts: read its flash loader (`src/hw/flash`, launcher in `run`) and the `.fls` format | — | notes here say which file to pass for each pack | done 2026-12-27, see notes |
 | D3 | Build the engine in WSL (`make gui`, `make trace`) and boot our packs headless | D2 | screenshot of the standby screen recorded in TESTING.md | done 2026-12-27: 3410, 3210 standby; 3310, 3330 time prompt; 2100, 5210 CONTACT SERVICE |
-| D4 | Write `dct3-host`: a headless C program from `src/web/main.c` minus Emscripten. Protocol on stdin/stdout: `key <code> <down>`, `run <ms>`, reply = 84×48 (or model size) bitmap + buzzer events | D3 | runs in WSL; a script boots the 3310 and saves a PNG of standby | todo |
+| D4 | Write `dct3-host`: a headless C program from `src/web/main.c` minus Emscripten, with a stdin/stdout protocol | D3 | runs in WSL; a script boots the 3310 and saves a PNG of standby | done 2026-12-27: `tools/dct3-host/` (protocol in its README); `smoke.py` passes on 3410 and 3310 |
 | D5 | Build `dct3-host` for Windows (MSYS2 clang or MinGW; drop OpenSSL/network parts behind the engine's own flags) | D4 | `dct3-host.exe` boots the 3310 on Windows | todo |
 | D6 | Rust side: `Dct3Process` implements `EmulatorCore` by talking to `dct3-host` | A6, D4 | integration test boots to standby (ignored when firmware is absent) | todo |
 | D7 | Phone skin and keypad for 3310/3410 in the app, keys mapped to the engine's keypad matrix (`docs/keypad-input-3310.md`) | D6, A3 | manual: play Snake II on the 3310 inside the app | todo |

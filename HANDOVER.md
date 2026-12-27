@@ -41,7 +41,7 @@ DCT3 engine source: `resources/tools/nokia-dct3-emulator` (djr-747, commit `ae58
 
 ## Next steps
 
-1. Continue the roadmap at the first open task. Done so far: D1, D2, D3 (user confirmed 3410 and 3310 run live in WSLg), A1, A2. Next: A3 (Phones tab) or D4 (`dct3-host`).
+1. Continue the roadmap at the first open task. Done so far: D1, D2, D3 (user confirmed 3410 and 3310 run live in WSLg), A1, A2, D4 (`tools/dct3-host`, built in WSL at `/root/dct3/host-lto/dct3-host`). Next: D5 (Windows build of dct3-host) or A6 + D6 (Rust side).
 2. Local builds are allowed (WSL too).
 
 ## What the user decided
