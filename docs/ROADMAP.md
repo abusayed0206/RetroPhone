@@ -106,8 +106,9 @@ Checked from headers: `NHM5NY06.390` starts at 0x200000 (MCU), `NHM5NY06.39E` at
 
 ## Priority now (2026-12-27): Nokia 2600c-2 boots in the emulator
 
-The user's top goal. Path: our own DCT4 engine, grown with `tools/dct4_probe.py` on the 3100 until the
-2600c-2 firmware arrives, then switched to the 2600c-2.
+The user's top goal. Path until 2026-12-27: our own DCT4 engine (P1-P12), which found the 2600c-2's hardware
+facts. **From 2026-12-27 (user's choice): the phone runs on ngfxe** (`resources/tools/ngfxe`), task P13 below,
+split into P13a-P13j. Our engine stays as the research tool.
 
 **Firmware:** version **07.60** is the latest. A Care Suite set is three files, `rm340__07.60.mcusw`
 (MCU), `rm340__07.60.ppm_<xx>` (language) and `rm340__07.60.image_<xx>` (content), per a Russian
@@ -131,9 +132,32 @@ resources/firmware/DCT4_unpacked/RM-340_07.60` and run the probe command it prin
 | P8 | Keypad matrix and power key; boot to standby | P7 | standby PNG; a key press changes it | todo |
 | P9 | Move the device models from the Python probe into a real engine (Rust crate `nokia-dct4`, fast ARM interpreter, our code) and add it as a backend | P8, A6 | the 2600c-2 boots inside the app | in progress 2026-12-27: crate + `dct4-run` done, 34 M instr/s, 2600c-2 reaches self-tests and LCD power-on; app backend later |
 | P10 | Self-tests: find which fail (`st_startup_selftests_run`) and model what they check | P9 | no `SELFTEST_FAIL` | done 2026-12-27: loop-test wiring from ngfxe, `MTC_NORMAL`; reset remains (DSP, P13) |
-| P13 | Run the 2600c-2 on ngfxe (user's choice, 2026-12-27). Done: ngfxe builds here (thin LTO); 6610i reaches standby from our installer. To do, as ngfxe data: (a) UPP8M v6.11 SiliconRev, (b) UEMCLite part, (c) SUEZ serial panel, (d) Intel 8981 flash, (e) the RM-340 board | P10 | `ngfxe run` boots the 2600c-2 to its standby screen | **in progress**: next (a) |
 | P11 | LCD controller + DMA in the engine; frame buffer to PNG (`dct4-run --png`) | P9 | first 2600c-2 screen as PNG | done 2026-12-27: `docs/screenshots/2600c2-first.png` (first DMA piece: white start-up clear) |
-| P12 | (done 2026-12-27 with ngfxe's CTSI facts: masks, depth, MCU timer OS tick, idle skip; start-up reaches `mtc_idle_loop()`, then a reset on failed self-tests) Interrupt controller: DMA-done (to finish frames) and OS timer interrupts. Vectors in RAM at 0x20 (IRQ handler found in the 3100 at 0x0130E720); interrupt source table near `0x06010554`/`0x06010500` | P11 | full frames; OS tasks run; standby screen | todo |
+| P12 | (done 2026-12-27 with ngfxe's CTSI facts: masks, depth, MCU timer OS tick, idle skip; start-up reaches `mtc_idle_loop()`, then a reset on failed self-tests) Interrupt controller: DMA-done (to finish frames) and OS timer interrupts. Vectors in RAM at 0x20 (IRQ handler found in the 3100 at 0x0130E720); interrupt source table near `0x06010554`/`0x06010500` | P11 | full frames; OS tasks run; standby screen | done 2026-12-27 |
+| P13 | Run the 2600c-2 on ngfxe (user's choice, 2026-12-27) | P10 | `ngfxe run` boots the 2600c-2 to standby and takes keys | in progress: ngfxe builds here, 6610i boots to standby from our installer; next P13a |
+
+### P13: the 2600c-2 on ngfxe, step by step
+
+Work in `resources/tools/ngfxe` on branch `retrophone-2600c2` (create it first); commit there after each step,
+and record each step in `docs/dct4-notes.md` and `docs/TESTING.md`. Guide: `docs/guide/adding-a-phone.md` in
+ngfxe. Every value is a `Fact` with evidence: `Fact::c` (read in the firmware or seen in a run), `Fact::d`
+(derived), `Fact::s` (supposed), `Fact::u` (unknown); cite "RetroPhone nokia-dct4 run" or the firmware address.
+Check after each step: `cargo xtask new-product RM-340 --dry-run` (what is still missing), `cargo test` of the
+crates touched, and the thin-LTO CLI build (HANDOVER "Rules for ngfxe work").
+
+| ID | Task | Files (in ngfxe) | Facts to use | Done when | Status |
+| --- | --- | --- | --- | --- | --- |
+| P13a | Die **UPP8M v6.11**: a `SiliconRev` `upp8m-v6.11`, copied from `UPP8M_V3_5` | `src/emulator/libs/phones/ngfxe-parts/src/upp.rs`; row in `src/emulator/libs/nodes/ngfxe-node-upp/src/capabilities.rs` `REVISIONS`; `CAPABILITIES.silicon` in `src/emulator/libs/phones/ngfxe-products-upp/src/lib.rs`; `ngfxe-assembly` `tests/capabilities.rs` keeps them equal | flash CS0 `0x01000000`, raw alias `0x09000000`, entry B at `0x01000100` (`ngfxe identify`: `0xEA01FFBE` → `0x01080000`), TESTIF lines = `TESTIF_LINES_UPP8M` (self-tests pass with them, P10), PDRAM 1 MiB at 0 (our engine). `asic_id`: find what the firmware compares DSPMIF+0x00 with (as v3.5's notes do at `0x0139456E`); candidates if unsure. Marking, code, process, package: `src/product-catalog/data/hardware.yaml`, else `Fact::u` | dry run no longer names the die | todo |
+| P13b | Power chip **UEMCLite v3.0**: a `CompanionPart` that names a model by key | `src/emulator/libs/phones/ngfxe-parts/src/uem.rs` | candidate `ModelKey("uemk-edge")`: the 2600c-2 self-tests pass with `SELFTEST_LOOPS_UEMK` (P10), CBUS device 1, ADC. Evidence the way `UEMK_4_4` did it: compare the firmware's `uem_bits[]` table with 04.08's at `0x016BB428` | dry run no longer names the power chip | todo |
+| P13c | Product skeleton | `cargo xtask new-product RM-340` writes `src/emulator/libs/phones/ngfxe-products-upp/src/products/rm340/` | example to copy: `products/nhl4jx/mod.rs` (7250i) | ngfxe builds with the empty product | todo |
+| P13d | Flash part **Intel 0089:8981** | the flash parts in `src/emulator/libs/hardware/ngfxe-part-mem/` | ID `0089:8981` (table at fw `0x0108ABC4`), 32 MiB `0x01000000`-`0x02FFFFFF` (the TIKU ID routine writes `0x02DC0000`), Intel command set + CFI as in our `crates/nokia-dct4/src/flash.rs` | the image's flash ID check passes in an ngfxe run | todo |
+| P13e | Panel **SUEZ** (serial, 128x160 RGB565) | `src/emulator/libs/hardware/ngfxe-part-display/` (its five phones have parallel 128x128 panels) | commands at `0x0601041A`, data at `0x0601041C`, status `0x0601042A`; commands 11, DA/DB/DC (ID read), 36, 26, 3A 05, 2D, 2A/2B, 2C, 29; RAM 132x162, visible cols 2-129 x rows 1-160; IDs logged as `SUEZ LCD Id1/Id2/Id3`. Our `crates/nokia-dct4/src/lcd.rs` | white start-up frame as in `docs/screenshots/2600c2-first.png` | todo |
+| P13f | LCD **DMA** | check ngfxe's UPP DMA block covers it | controller `0x06100000`, channel n at +0x10*n (+0 control bit 0 start, +4 count-1, +8/+A dest, +C/+E source); DMA-done IRQ group 2 bit 6 | full frames reach the panel | todo |
+| P13g | **Board** `rm340-r1` | `products/rm340/mod.rs` | keys (find the keypad matrix in the firmware; the 6610i's `shared/keypad.rs` as model), battery, bands GSM 900/1800, DSP rule `All(Lle)` with the DSP program from the catalog's `builds.yaml`; then `cargo xtask new-product RM-340 --pin` | `ngfxe run --board list` shows it | todo |
+| P13h | **First run** | — | `ngfxe run --flash resources/firmware/DCT4_unpacked/RM-340_07.60/flash.plain --steps 100M`, then 1.5G with `--screenshot`; fix what stops it (compare with our engine's trace, `docs/dct4-run-2600c2.txt`). Risk: the firmware mentions TIKU; if the UPP node lacks a TIKU-era block, the `tiku` family (6230, in bring-up behind a feature) may hold it | start-up screen PNG; **stop for the user to test** | todo |
+| P13i | Image **from the installer** (Care Suite set `rm340__07.60.mcusw` / `.ppm_*` / `.image_*`) | the product's `PackageRule`; `ngfxe factory` | `factory build --installer` refused the folder ("Access is denied") and a `.image_*` alone ("content image"); find which input it takes, else add a rule for this set | `ngfxe factory build` makes an RM-340 die with its content | todo |
+| P13j | **Standby, keys, sound** | — | `--screenshot` at standby, a key script, tones | standby PNG; a key press changes it; **stop for the user to test** | todo |
+| P14 | ngfxe as the **DCT4 backend in the app** (`crates/nokia-backends`, like `dct3-host`: a process, or link the crates; MPL-2.0 is compatible with GPL-3) | — | phone list entry for the 2600c-2 in `nokia-catalog` (`FirmwareEngine::Dct4`) | the 2600c-2 boots and takes keys inside RetroPhone | todo |
 
 ## Stage N: newer phones (revised 2026-12-27, user asked for the 2600 classic)
 

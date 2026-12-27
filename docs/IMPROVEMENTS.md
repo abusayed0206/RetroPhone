@@ -2,6 +2,20 @@
 
 Open work only, most important first in each group. Remove an item when it is done and tested.
 
+## DCT4 / 2600c-2
+
+- The 2600c-2 does not run on ngfxe yet: P13a-P13j in [ROADMAP.md](ROADMAP.md).
+- ngfxe's default release profile (fat LTO, one codegen unit) runs out of memory linking `ngfxe.exe` on this PC.
+  Use thin LTO (HANDOVER). If it ever fails too, build on a GitHub runner (the user allowed it; no remote yet).
+- `ngfxe factory build --installer` refuses the 2600c-2's Care Suite set: the folder gives "Access is denied" and a
+  `.image_*` file alone "a content image". Find the input it takes (the `.mcusw`?) or add a package rule (P13i).
+- Our engine `crates/nokia-dct4` shortcuts, if it is used again: the call timer fires whenever unmasked (the real one
+  also needs CTSI CC1 bit 11); the boot ROM calls are stand-ins (the RNG is splitmix64); no DSP, so start-up
+  resets after `mtc_idle_loop()` (`TRA_MTC_PNS_DEV_TIMEOUT`).
+- P6c (ROM decrypt retry loop, 200k calls) is open in the Python probe only; the Rust engine gets past it.
+- ngfxe's changes for the 2600c-2 live only in its local clone (branch `retrophone-2600c2`). Keep them as
+  patches in our repo too (`git format-patch`) or upstream them, so they survive a new clone.
+
 ## Engine and formats
 
 - dct3-host runs at 0.85-0.89x real time in WSL (`-O2 -flto`), while the engine's SDL app reached

@@ -98,4 +98,7 @@ If you'd like to put this data directly into your Rust project, I can help you:
 2. **Keep [docs/IMPROVEMENTS.md](docs/IMPROVEMENTS.md) current.** Read it before starting work. Whenever you find a bug, engine gap, missing check, slow path or better approach, write it there in the same session. Remove an item once it is done and tested.
 3. **Keep [docs/TESTING.md](docs/TESTING.md) current.** After any test, automated or manual, record the date, platform, backend and version, phone model, game or file, and result. Never delete old results: add a new row, because results vary by backend, system, game and file. List the new tests each change needs. Record failures and untested areas as plainly as passes.
 4. **Improve these rules.** When work or the user's feedback teaches something that will matter again, update this section or the two files above.
-5. **Stop for manual testing.** After each major fix or feature, run the automated checks, start or link the build, give the user a short list of steps with the expected result, and wait for their feedback before starting the next feature. Record their result in `docs/TESTING.md` as tested by the user.
+5. **Keep runs and builds short.** The user dislikes waiting. Run builds and emulator runs over a minute in the
+   background, start with short runs, then record, commit and report. For the 2600c-2 on ngfxe, follow
+   "Rules for ngfxe work" in HANDOVER.md.
+6. **Stop for manual testing.** After each major fix or feature, run the automated checks, start or link the build, give the user a short list of steps with the expected result, and wait for their feedback before starting the next feature. Record their result in `docs/TESTING.md` as tested by the user.

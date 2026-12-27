@@ -7,47 +7,74 @@ Last updated: 2026-12-27
 
 ## Where things stand
 
-- RetroPhone runs J2ME `.jar` games on Windows and in the browser. The engine is Kilox, pinned to
-  commit `bf1f4070` (called K1 in the test log).
-- `test-games/` holds 206 games. It is not in git. `docs/GAME-LIBRARY.md` groups them by licence
-  and category.
-- 113 have a clear open licence: 100 from agneay/j2me-100-games, Lost Keep, Retro Snake, Shooter,
-  Picross, Oki and Asteroids (MIT), two Bombman builds (MIT), six GPL games (Bomber 2, jtReversi,
-  MobileBG, Pocket Sudoku, Bomber Spectrum, Solitaire4j) and MegaBlock (Apache-2.0). All 98 new pack
-  games and the 9 newer open-source games pass `folder_report`.
-- 93 are hobby games and publishers' demos from the J2ME Vault with unchecked licences. 95 of the
-  old set run in the automatic tests and pass. Stalker, Transforma123, CovertOps 3D and Word Snake
-  work, but are too slow to test every time.
-- The catalog picks the phone from the manifest, then from the file name (`-240x320` or just `-128`).
-- The browser build in `dist/` includes all of this, but nobody has opened that build yet.
-- Committed on `main` from 2026-12-27. No remote.
+See "Top priority" below. Committed on `main` from 2026-12-27. No remote.
 
 ## Resources folder
 
 `resources/` (git-ignored) holds the user's own downloads. Deduplicated 2026-12-27, 18 GB to 5.1 GB;
 see `resources/README.md` and `resources/DEDUP-LOG.tsv`. Games: `j2me-vault/Games/` (7,526) and
 `j2me-full-romset/Roms/` (273 not in the Vault) plus `Photos/` (1,366 numbered screenshots).
-Firmware: `firmware/DCT3` (unpacked packs and installers), `firmware/DCT4`, `firmware/DCT4_extracted`.
+Firmware: `firmware/DCT3`, `firmware/DCT4` (installers; `RM-340/` = 2600c-2), `firmware/DCT4_unpacked` (prepared), `firmware/INDEX.md`. Tools: `tools/ngfxe` (P13), `tools/nokia-dct3-emulator`, `tools/nokia-series40-emulator`.
 
-Still missing for the plan: DCT3 `.fls` firmware and DCT4 service installers. Claude declined to
-download the Nokia firmware and the N-Gage commercial games; the user supplies them.
+DCT4 installers for many phones are in `firmware/DCT4` (the 6610i RM-37 04.20 one is ngfxe-tested). The user
+supplies firmware; Claude does not download Nokia firmware or commercial games.
 Symbian/N-Gage titles are empty.
 
-## Plan (2026-12-27)
+## Top priority: the Nokia 2600c-2 (RM-340) on ngfxe
 
-Desktop only. Boot real phones inside the app, phone and game categories, a `.jar` installer.
-**Work from [docs/ROADMAP.md](docs/ROADMAP.md)**, section "Priority now": the user wants the **Nokia 2600c-2** (RM-340) booting first (tasks P1-P9). P1-P6b done. The real 2600c-2 firmware (v07.60, from the user's zip) is prepared in `resources/firmware/DCT4_unpacked/RM-340_07.60` and boots in the probe to `MTC:SU:NORMAL` / `hal_i2c_init()`. P9 started: `crates/nokia-dct4` (Rust, armv4t_emu) + `target/release/dct4-run.exe` run the 2600c-2 at 34 M instr/s to self-tests and LCD power-on. P11 and P12 done (interrupt controller and MCU timer from ngfxe's facts; ngfxe = open DCT4 emulator, clone in `resources/tools/ngfxe`, use it as the reference). P10 done: self-tests pass (`MTC_NORMAL`). The 2600c-2 still resets after `mtc_idle_loop()` because the DSP does not answer (`TRA_MTC_PNS_DEV_TIMEOUT`). Next P13: the user chose to run the 2600c-2 on ngfxe. ngfxe builds here (see docs/dct4-notes.md for the thin-LTO command), and the 6610i boots to standby. Next, add the 2600c-2's missing parts to ngfxe as data, in order: UPP8M v6.11, UEMCLite, the SUEZ panel, the Intel 8981 flash, then the RM-340 board. See the end of `docs/dct4-notes.md`. See the end of `docs/dct4-notes.md`.
-DCT3 engine source: `resources/tools/nokia-dct3-emulator` (djr-747, commit `ae58fee`).
+The user wants the 2600c-2 to "work perfectly", inside the app. On 2026-12-27 the user chose to run it on
+**ngfxe** (djr-747/ngfxe, MPL-2.0, an open Rust DCT4 emulator with DSP, sound, network, keys and Java), not on our
+own engine. Task **P13** in [docs/ROADMAP.md](docs/ROADMAP.md) is split into P13a-P13j; do them in order.
+
+State on 2026-12-27:
+
+- ngfxe is cloned at `resources/tools/ngfxe` (commit `e9b41ea`, branch `main`, clean; git-ignored by our repo).
+  Its assets submodule is fetched. `target/release/ngfxe.exe` is built.
+- The 6610i boots to standby on ngfxe from our installer (proof the toolchain works):
+  `docs/screenshots/ngfxe-6610i-idle.png`.
+- The 2600c-2: `ngfxe identify` reads our image; `ngfxe run` refuses it ("no board is registered for product
+  RM-340"). `cargo xtask new-product RM-340 --dry-run` says the missing parts are UPP8M v6.11 and UEMCLite v3.0.
+  The SUEZ serial panel and the Intel 0089:8981 flash are missing too.
+- The 2600c-2 firmware (v07.60, the user's zip) is in `resources/firmware/DCT4/RM-340/`, prepared in
+  `resources/firmware/DCT4_unpacked/RM-340_07.60/` (`flash.plain` is what ngfxe reads).
+- Our own engine `crates/nokia-dct4` (+ `dct4-run.exe`) boots the 2600c-2 through self-tests to `mtc_idle_loop()`,
+  then resets because the DSP does not answer. It stays as the fast research tool: every 2600c-2 hardware fact
+  ngfxe needs (addresses, panel commands, flash ID, loop tests) was found with it and is in
+  [docs/dct4-notes.md](docs/dct4-notes.md).
+
+Rules for ngfxe work:
+
+- Changes to ngfxe go on a branch `retrophone-2600c2` in its clone, committed there after each step (our repo
+  does not track that folder). Record each step in our docs and commit those too.
+- Follow ngfxe's own guide, `resources/tools/ngfxe/docs/guide/adding-a-phone.md`: a phone is data (parts in
+  `ngfxe-parts`, a product folder in `ngfxe-products-upp/src/products/rm340/`); every value is a `Fact` with
+  its evidence; no firmware bytes in the repository.
+- Build ngfxe with thin LTO, otherwise linking runs out of memory on this PC:
+  `CARGO_PROFILE_RELEASE_LTO=thin CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 cargo build --release -p ngfxe-cli`
+  (7 min from clean, from `resources/tools/ngfxe`). Run long builds in the background.
+- The user dislikes long runs. Keep runs short (`--steps 100M` first), record, commit, report.
+
+## Other tracks (parked)
+
+- J2ME: RetroPhone runs `.jar` games on Windows and in the browser with Kilox (pinned `bf1f4070`, "K1").
+  `test-games/` (206 games, not in git); see `docs/GAME-LIBRARY.md`. 95 pass the automatic tests.
+- DCT3 (3310, 3410): run in `tools/dct3-host` (djr-747/nokia-dct3-emulator, GPL-2, separate process), built in
+  WSL at `/root/dct3/host-lto/dct3-host`. App integration D5-D10 parked by the user.
+- BB5 (2700, 6300, X2-01, C3-00): `resources/tools/nokia-series40-emulator` builds (`c3emu.exe`); needs firmware.
+- Stage N (other DCT4 phones, 3100 etc.) and the app backend for DCT4 (P9's second half, A3/A6) come after P13.
 
 ## Next steps
 
-1. Continue the roadmap at the first open task. Done so far: D1, D2, D3 (user confirmed 3410 and 3310 run live in WSLg), A1, A2, D4 (`tools/dct3-host`, built in WSL at `/root/dct3/host-lto/dct3-host`). D5-D10 (DCT3 inside the app) are parked by the user. Next: stage N in the roadmap, N1, N2 done (`tools/dpc.py`, `tools/dct4_unpack.py`; 23 DCT4 phones have firmware in `resources/firmware/DCT4_unpacked`). N3 done (user allowed the nokia-recomp descrambler command on 2026-12-27): 3100 code is big-endian ARM7, reset at `0x0105B300`; see `docs/dct4-notes.md`. N4 done; N5 in progress: `tools/dct4_probe.py` (venv `.venv` with Unicorn) now runs the 3100 past CBUS, clocks and ROM calls into `main()` and the OS, then stops at a `hw_call_timer.c` assertion; next: call timer + interrupts (end of `docs/dct4-notes.md`). The user's first DCT4 target is the **2600c-2** (needs their RM-340 firmware). Plan revised the same day: B1 found the **2600 classic** (RM-340) is DCT4 (UPP8M, ARM7TDMI), so it joins track N-DCT4 (N9-N12) after the 3100; it needs the user's RM-340 firmware. B4 done: nokia-series40-emulator builds on Windows (`resources/tools/nokia-series40-emulator/target/release/c3emu.exe`) for BB5 phones (2700, 6300, X2-01, C3-00); they need the user's `.mcusw` firmware.
-2. Local builds are allowed (WSL too).
+1. **P13a** in [docs/ROADMAP.md](docs/ROADMAP.md): in `resources/tools/ngfxe`, `git switch -c retrophone-2600c2`,
+   then add the `UPP8M_V6_11` `SiliconRev`. The roadmap row lists the files and the facts to use.
+2. Then P13b-P13j in order. Stop for the user to test after P13h (first 2600c-2 screen on ngfxe) and P13j.
 
 ## What the user decided
 
 - Commit after each small step (user, 2026-12-27). Never push unless asked.
-- Local builds allowed for this project, including WSL (user, 2026-12-27).
+- Local builds allowed for this project, including WSL (user, 2026-12-27). A GitHub runner is fine if a local
+  build fails (user, 2026-12-27); there is no remote yet, so ask before creating one.
+- The 2600c-2 runs on ngfxe, not our own engine (user, 2026-12-27).
 - Find games through the source list in [CLAUDE.md](CLAUDE.md), section 6.
 - Unclear licences are fine for test games now. The repository stays private, and the user will split
   it into a new one before publishing.
@@ -75,6 +102,11 @@ list links, index the user's own files, and run the folder report on them.
 | Download the 100 MIT games | `sh scripts/fetch-licensed-games.sh` |
 | Run every test | `cargo test --locked --workspace --no-fail-fast -- --include-ignored` |
 | Lint | `cargo clippy --locked --workspace --all-targets -- -D warnings` |
+| Prepare DCT4 firmware | `python tools/dct4_prepare.py <installer dir> <out dir>` |
+| Our DCT4 engine on the 2600c-2 | `target/release/dct4-run.exe <out>/flash.plain <out>/flash.raw 1ab4d30 --max 300000000 --png x.png` |
+| ngfxe: build a supported phone's image | `ngfxe.exe factory build --installer <installer.exe>` (image goes to `%LOCALAPPDATA%\ngfxe\dies\`) |
+| ngfxe: run headless | `ngfxe.exe run --flash <image> --steps 1.5G --screenshot idle.png` (26M steps = 1 s) |
+| ngfxe: what a phone lacks | `cargo xtask new-product RM-340 --dry-run` (in `resources/tools/ngfxe`) |
 | Test a folder of games | see "How to test" in [docs/TESTING.md](docs/TESTING.md) |
 
 ## Where to look
@@ -85,6 +117,8 @@ list links, index the user's own files, and run the folder report on them.
 | [ARCHITECTURE.md](ARCHITECTURE.md) | The crates and why they are built this way |
 | [docs/IMPROVEMENTS.md](docs/IMPROVEMENTS.md) | Open problems |
 | [docs/TESTING.md](docs/TESTING.md) | Every test result, and tests still needed |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | All tasks; "Priority now" is the 2600c-2 |
+| [docs/dct4-notes.md](docs/dct4-notes.md) | Every DCT4 / 2600c-2 hardware fact found, and the ngfxe plan (at the end) |
 
 ## Watch out for
 
