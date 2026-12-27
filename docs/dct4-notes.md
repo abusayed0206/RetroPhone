@@ -157,3 +157,22 @@ Boot log on the trace port: `Reset, ctsi.CTSIARR, uem.UEMStatusR` → `HW init d
 Next blocker: the **call timer** (the OS tick) and interrupts. The probe has no interrupt controller or
 time-based timers yet. That is the next step: find the call timer registers from `hw_call_timer.c`, add
 a cycle-based timer and IRQ delivery to the ARM exception vectors (`0x18` IRQ, `0x1C` FIQ).
+
+## P6 progress (2026-12-27): call timer, clock mode, flash chip, settings storage
+
+| Finding | Detail | Probe model |
+| --- | --- | --- |
+| Clock-mode register | `0x06010002` bits 3-6 = clock mode (setter `0x0129C6A2`, getter `0x0129C65C` returns 1-6; mode 0 is invalid and made `call_timer_setup` (`0x0254` in RAM) report `CALL TIMER#…`). A plain write of `0x2` (`0x0129D98E`) must not clear the mode bits | write without bits 3-6 keeps them (shortcut) |
+| Flash ID (`hw_pmm.c`, `0x0129CEC8`) | ID routine in RAM `0x0650`: commands through `0x01EB0000`, answers read through the raw alias `0x09EB0000`. Accepted makers/devices: Intel `89:8808/8809/8874/8876`, Samsung `EC:22F0/22F2/22F8/22FA`, ST `20:88BE/88C0`, Fujitsu `04:227E` | Intel `0089:8808` |
+| Flash configuration (`hw_conf.c`, table `0x01535AD0`, 24-byte entries) | entry = maker, device, third word; third word = CFI word `P + 0x3D`, where `P` = CFI word `0x15` and words `P..P+2` = `PRI` | CFI `P = 0x39`, third word `0x701E` (entry 12) |
+| Flash data part (`0x01680000`-`0x01FFFFFF`) | settings storage (PMM, `pmm_page.c`) uses `0x50`, `0x60`+lock, `0x40` program, `0xE8` buffered program, erase | `FlashChip` via `mmio_map` (code part stays plain memory) |
+| UEM register `0x1F` bit 1 | power-off routine `0x0129D7FA` waits for it, then `hw_reset_generate(4)` | open |
+
+Unicorn notes: `mmio_map` callbacks pass values in host (little-endian) order on this big-endian guest, so
+the probe swaps them. `emu_stop` inside a memory-write hook makes Unicorn re-run the store, so it cannot
+be used to undo writes.
+
+Current stop: the firmware runs `main()`, writes its settings, then calls the power-off routine. It most
+likely finds no valid power-on reason in the UEM (power key, charger, alarm). Next: find the power-on
+reason check (caller chain `0x012D4E84` → `0x0129D7FA`) and model the UEM status registers so the phone
+believes the power key was pressed.

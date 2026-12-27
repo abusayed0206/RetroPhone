@@ -43,6 +43,12 @@ MMIO_EXTRA = [(0x0510_0000, 0x0010_0000)]  # read-modify-write of 0x05100002 bit
 # Debug trace port: firmware printf writes bytes to 0x0400_0000 + channel << 16 (found 2026-12-27).
 TRACE, TRACE_SIZE = 0x0400_0000, 0x0100_0000
 POLL_LIMIT = 200_000
+FLASH_DATA = 0x0168_0000  # first data range in the MCU file header; below it is code
+# CFI answers (word address -> value): 'QRY', P = 0x39 at word 0x15, then Intel 'PRI' at P and the word the
+# firmware keeps as flash configuration at P + 0x3D. 0x701E matches hw_conf.c table entry 12 (0x01535AD0).
+FLASH_CFI = {0x10: 0x51, 0x11: 0x52, 0x12: 0x59, 0x15: 0x39, 0x39: 0x50, 0x3A: 0x52, 0x3B: 0x49,
+             0x39 + 0x3D: 0x701E}
+FLASH_ID = (0x0089, 0x8808)  # Intel; hw_pmm.c (0x0129CEC8) accepts 89:8808/8809/8874/8876, EC:22F0.., 20:88BE..
 ROM, ROM_SIZE = 0x0084_0000, 0x000C_0000  # secured ROM; its code is not in any firmware file
 # Status bits the firmware waits for, always reported as set (addr -> bits). Found with this probe.
 BUILTIN_SETS = {
@@ -64,6 +70,95 @@ def rule(text):
     return num(addr), num(value)
 
 
+class FlashChip:
+    """Intel-style flash for the data part (file system, settings), seen through the plain and raw views.
+
+    Commands: 0xFF/0xF0 read array; 0x90 ID (word 0 maker, 1 device); 0x98 CFI (FLASH_CFI); 0x70 status;
+    0x50 clear status; 0x40/0x10 + data: program one word; 0xE8 + count + data + 0xD0: buffered
+    program; 0x20 + 0xD0: erase a 64 KB block; 0x60 + 0x01/0xD0/0x2F: lock bits (accepted, ignored).
+    Status reads give 0x80 (ready, no error). Programmed and erased data is kept and visible in both
+    views (shortcut: assumes the data part is not scrambled; both views start erased there)."""
+
+    BLOCK = 0x1_0000
+
+    def __init__(self, plain, raw):
+        self.data = (plain, raw)
+        self.mode = 'array'
+        self.state = None      # multi-write sequences: 'program', 'erase', 'lock', 'bcount', 'bdata', 'bconfirm'
+        self.left = 0
+        self.log = collections.Counter()
+
+    @staticmethod
+    def swap(value, size):
+        # Unicorn's mmio callbacks pass values in host (little-endian) order on this big-endian guest.
+        return int.from_bytes((value & ((1 << 8 * size) - 1)).to_bytes(size, 'little'), 'big')
+
+    def program(self, offset, size, value):
+        b = value.to_bytes(size, 'big')
+        for d in self.data:  # flash can only clear bits
+            d[offset:offset + size] = bytes(x & y for x, y in zip(d[offset:offset + size], b))
+        self.log['words programmed'] += 1
+
+    def reader(self, view):
+        def read(uc, offset, size, user):
+            if self.mode == 'id':
+                word = (offset >> 1) & 0xFF
+                v = FLASH_ID[word] if word < 2 else 0
+            elif self.mode == 'cfi':
+                v = FLASH_CFI.get((offset >> 1) & 0xFF, 0)
+            elif self.mode == 'status':
+                v = 0x0080
+            else:
+                v = int.from_bytes(self.data[view][offset:offset + size], 'big')
+            return self.swap(v, size)
+        return read
+
+    def writer(self, view):
+        def write(uc, offset, size, value, user):
+            value = self.swap(value, size)
+            cmd = value & 0xFF
+            st = self.state
+            if st == 'program':
+                self.program(offset, size, value)
+                self.state, self.mode = None, 'status'
+            elif st == 'bcount':
+                self.left, self.state = (value & 0xFFFF) + 1, 'bdata'
+            elif st == 'bdata':
+                self.program(offset, size, value)
+                self.left -= 1
+                if self.left == 0:
+                    self.state = 'bconfirm'
+            elif st == 'bconfirm':
+                self.state, self.mode = None, 'status'
+            elif st == 'erase':
+                if cmd == 0xD0:
+                    start = offset & ~(self.BLOCK - 1)
+                    for d in self.data:
+                        d[start:start + self.BLOCK] = b'\xff' * self.BLOCK
+                    self.log['blocks erased'] += 1
+                self.state, self.mode = None, 'status'
+            elif st == 'lock':
+                self.state, self.mode = None, 'status'
+            else:
+                self.log[f'cmd {cmd:#04x}'] += 1
+                if cmd in (0x40, 0x10):
+                    self.state, self.mode = 'program', 'status'
+                elif cmd == 0xE8:
+                    self.state, self.mode = 'bcount', 'status'
+                elif cmd == 0x20:
+                    self.state, self.mode = 'erase', 'status'
+                elif cmd == 0x60:
+                    self.state, self.mode = 'lock', 'status'
+                elif cmd == 0x90:
+                    self.mode = 'id'
+                elif cmd == 0x98:
+                    self.mode = 'cfi'
+                elif cmd == 0x70:
+                    self.mode = 'status'
+                elif cmd in (0xFF, 0xF0):
+                    self.mode = 'array'
+        return write
+
 class Probe:
     def __init__(self, args):
         self.args = args
@@ -76,6 +171,7 @@ class Probe:
         self.cbus_cmd = 0                    # last value written to CBUS + 0x22
         self.cbus_regs = collections.defaultdict(int)  # (device, register) -> value on the far side
         self.cbus_log = []
+        self.cbus_reads = collections.Counter()
         self.stop_reason = None
         self.steps = 0
 
@@ -87,7 +183,9 @@ class Probe:
         sctlr = uc.reg_read(UC_ARM_REG_CP_REG, (15, 0, 0, 1, 0, 0, 0))
         uc.reg_write(UC_ARM_REG_CP_REG, (15, 0, 0, 1, 0, 0, 0, sctlr | 0x80 | 1 << 25))
         for base, size, _ in REGIONS + [(b, n, 'extra RAM') for b, n in args.ram]:
-            uc.mem_map(base, size)
+            if base != FLASH:
+                uc.mem_map(base, size)
+        uc.mem_map(FLASH, FLASH_DATA - FLASH)            # code part: plain memory (fast)
         uc.mem_map(MMIO, MMIO_SIZE)
         for base, size in MMIO_EXTRA:
             uc.mem_map(base, size)
@@ -95,14 +193,23 @@ class Probe:
             uc.hook_add(UC_HOOK_MEM_WRITE, self.on_write, begin=base, end=base + size - 1)
         uc.mem_map(TRACE, TRACE_SIZE)
         self.trace = collections.defaultdict(bytearray)  # channel -> bytes written
-        flash = open(args.mcu, 'rb').read()[:FLASH_SIZE]
-        uc.mem_write(FLASH, b'\xff' * FLASH_SIZE)
-        uc.mem_write(FLASH, flash)
-        # Raw (not descrambled) view of flash at +0x0800_0000 (PoC||GTFO 0x03). Unknown bytes stay erased.
-        uc.mem_map(FLASH + RAW_ALIAS, FLASH_SIZE)
-        uc.mem_write(FLASH + RAW_ALIAS, b'\xff' * FLASH_SIZE)
+        plain = bytearray(b'\xff' * FLASH_SIZE)
+        img = open(args.mcu, 'rb').read()[:FLASH_SIZE]
+        plain[:len(img)] = img
+        raw = bytearray(b'\xff' * FLASH_SIZE)
         if args.raw:
-            uc.mem_write(FLASH + RAW_ALIAS, open(args.raw, 'rb').read()[:FLASH_SIZE])
+            img = open(args.raw, 'rb').read()[:FLASH_SIZE]
+            raw[:len(img)] = img
+        uc.mem_write(FLASH, bytes(plain[:FLASH_DATA - FLASH]))
+        # Raw (not descrambled) view at +0x0800_0000 (PoC||GTFO 0x03); unknown bytes stay erased.
+        uc.mem_map(FLASH + RAW_ALIAS, FLASH_DATA - FLASH)
+        uc.mem_write(FLASH + RAW_ALIAS, bytes(raw[:FLASH_DATA - FLASH]))
+        # Data part (file system, settings): no code runs there, so it is a callback device with
+        # the flash command set, in both views.
+        self.flash = FlashChip(plain[FLASH_DATA - FLASH:], raw[FLASH_DATA - FLASH:])
+        for view in (0, 1):
+            uc.mmio_map(FLASH_DATA + view * RAW_ALIAS, FLASH + FLASH_SIZE - FLASH_DATA,
+                        self.flash.reader(view), None, self.flash.writer(view), None)
         uc.hook_add(UC_HOOK_MEM_READ, self.on_read, begin=MMIO, end=MMIO + MMIO_SIZE - 1)
         uc.hook_add(UC_HOOK_MEM_WRITE, self.on_write, begin=MMIO, end=MMIO + MMIO_SIZE - 1)
         uc.hook_add(UC_HOOK_MEM_WRITE, self.on_trace, begin=TRACE, end=TRACE + TRACE_SIZE - 1)
@@ -143,6 +250,15 @@ class Probe:
                 v = self.cbus_regs[dev_reg]
                 self.regs[CBUS + 0x24], self.regs[CBUS + 0x26] = v >> 16, v & 0xFFFF
                 self.cbus_log.append(('read', *dev_reg, v, self.pc()))
+                self.cbus_reads[dev_reg] += 1
+                if self.cbus_reads[dev_reg] == 1000:
+                    # The read function (0x0129BE04) pushed {r3-r7, lr}: its caller is at sp + 20.
+                    sp = uc.reg_read(UC_ARM_REG_SP)
+                    caller = int.from_bytes(uc.mem_read(sp + 20, 4), 'big')
+                    stack = ' '.join(f'{int.from_bytes(uc.mem_read(sp + 4 * i, 4), "big"):08x}' for i in range(20))
+                    self.stop_reason = (f'CBUS dev{dev_reg[0]} reg{dev_reg[1]:#x} read 1000 times '
+                                        f'(value {v:#x}); read called from {caller:#010x}; stack {stack}')
+                    uc.emu_stop()
         elif addr == CBUS + 0x26 and self.cbus_cmd & 0x200:  # write completes with the low data word
             dev_reg = ((self.cbus_cmd >> 5) & 7, self.cbus_cmd & 0x1F)
             v = self.regs.get(CBUS + 0x24, 0) << 16 | value
@@ -254,11 +370,15 @@ class Probe:
         for channel, data in sorted(self.trace.items()):
             text = data.decode('latin-1')
             print(f'trace channel {channel:#x} ({len(data)} bytes): {text[:600]!r}')
+        if self.flash.log:
+            print('flash:', ', '.join(f'{k} x{c}' for k, c in self.flash.log.items()), '| mode', self.flash.mode)
         if self.rom_calls:
             print('ROM calls:', ', '.join(f'{a:#x} x{c}' for a, c in self.rom_calls.items()))
         if self.cbus_log:
-            print(f'CBUS transfers ({len(self.cbus_log)}): ' + ', '.join(
-                f'{k} dev{d} reg{r:#x}={v:#x}' for k, d, r, v, _ in self.cbus_log[:60]))
+            fmt = lambda items: ', '.join(f'{k} dev{d} reg{r:#x}={v:#x}' for k, d, r, v, _ in items)
+            print(f'CBUS transfers ({len(self.cbus_log)}), first: {fmt(self.cbus_log[:30])}')
+            print(f'CBUS last: {fmt(self.cbus_log[-12:])} (last pc {self.cbus_log[-1][4]:#010x})')
+            print('CBUS registers:', ', '.join(f'dev{d} reg{r:#x}={v:#x}' for (d, r), v in sorted(self.cbus_regs.items())))
         if self.swis:
             print('SWIs:', ', '.join(f"{n:#x}{' (Thumb)' if t else ''} x{c}" for (n, t), c in self.swis.items()))
         print(f'\n{len(self.seen)} distinct hardware accesses (first pc, count):')

@@ -123,7 +123,8 @@ resources/firmware/DCT4_unpacked/RM-340_07.60` and run the probe command it prin
 | P3 | **User** puts the RM-340 files in `resources/firmware/DCT4/RM-340/` | — | files present | waiting for user |
 | P4 | Prepare and inspect the 2600c-2 firmware: key, flash ranges, strings (`Nokia2600c`, version), reset path; compare with the 3100 in `docs/dct4-notes.md` | P3 | notes section "2600c-2 firmware" | todo |
 | P5 | Run the probe on the 2600c-2 with every 3100 device model; fix what differs (UPP8M v6.11, UEMCLite, bigger flash) | P4 | it reaches `HW init done, entering main().` | todo |
-| P6 | Call timer and interrupts (shared with N5; can be done on the 3100 first) | — | the OS gets past `hw_call_timer.c` | in progress |
+| P6 | Call timer and interrupts (shared with N5; can be done on the 3100 first) | — | the OS gets past `hw_call_timer.c` | done 2026-12-27 (it was the clock-mode register); then flash ID, CFI and settings storage modelled; next blocker: power-on reason in the UEM (P6b) |
+| P6b | UEM power-on reason: make the firmware see a power-key start instead of powering off (`0x0129D7FA`) | P6 | the OS keeps running past the power-off path | todo |
 | P7 | LCD: find the display driver writes (128×160 TFT, 16-bit colour), dump the frame buffer as PNG | P5, P6 | PNG of the first 2600c-2 screen | todo |
 | P8 | Keypad matrix and power key; boot to standby | P7 | standby PNG; a key press changes it | todo |
 | P9 | Move the device models from the Python probe into a real engine (Rust crate `nokia-dct4`, fast ARM interpreter, our code) and add it as a backend | P8, A6 | the 2600c-2 boots inside the app | todo |
