@@ -308,3 +308,35 @@ Found by logging register writes in the engine (`dct4-run --mmio`) and reading t
 Result: `docs/screenshots/2600c2-first.png`: the top 64 rows of the visible window are white (the
 firmware's start-up clear, first 16 KB piece); the rest stays black because the next pieces need the
 DMA-done interrupt (P12).
+
+## P12: interrupts on the 2600c-2 (2026-12-27)
+
+- **Vectors**: RAM `0x00`-`0x1C` is empty; the secured ROM supplies `ldr pc, [pc, #0x18]` in each slot,
+  jumping through the firmware's table at `0x20`-`0x3C` (undefined `0x0108A0A4`, SWI `0x0108A058`, aborts
+  `0x2220`, IRQ `0x010E85F0`, FIQ `0x2290`). The engine now writes those 8 instructions at power-on.
+- **Interrupt controller** (dispatcher `0x010831BC`, 79 sources, tables in RAM): group table at `0x2690`,
+  12 bytes per group = status register, ack register, mask register:
+  group 0 `0x060100B8`/`0x06010008`/`0x0601000A`, group 1 `0x060100BA`/`0x0601000C`/`0x0601000E`,
+  groups 2-6 `0x06010100`..`0x06010108` (status) with ack/mask at `0x06010010`+4·(g-2) / +2.
+  Pending = status & mask; ack is write-1-to-clear. Source table at `0x2AD8` (handler, descriptor →
+  bit, group).
+- Sources seen: group 2 bit 6 = **DMA done** (`0x01082F1D`), bit 0 (`0x11D5` in RAM), bit 2
+  (`0x017B8555`, enabled when the OS starts, likely the OS tick), bits 7, 9, 10, 13, 14, 15; group 3 bits 2
+  and 3; group 5 bit 7.
+- **DMA done** is raised 2,000 instructions + transfer length after each DMA start: **full 128×160 frames
+  now arrive** (3 pieces chained by the handler); `LCD DMA timeout` is gone.
+- **Random number generator** (`0x01485278`): mixes timer counters into an 8-byte state and encrypts it with
+  ROM function `0x84000E` mode `0x90`. With a do-nothing stand-in it repeated values and a unique-random
+  loop (`0x01087316`) never ended. The engine now mixes the block with splitmix64 for mode `0x90`.
+- **Flash busy**: the RAM flash driver (`0x102C`) waits until it has seen the chip busy once after an
+  erase; the chip model now reports busy for a few status reads after program/erase.
+
+Start-up log now continues past `sec_dct4_integrity_test()`: `pn_init()` → `filesys_init()` →
+`file2_asl_init()` → `mulder_startup_dump_data()` → `gdi_init()` → `MTC_Prod_Init()` → **`Resume Core
+tasks` → `Resume product tasks` → `Resume MTC_CTRL_TASK`**. Masks then: group 0 `0x0800`, group 1 `0x0003`,
+group 2 `0x0004`, group 3 `0x0004`, group 5 `0x0080`.
+
+Open: without a tick the CPU sits in an idle loop at `0x01541D48`; with `--tick 50000` (group 2 bit 2)
+it takes 14 ticks and then calls `hw_reset_generate` (watchdog likely: `Start ASIC WD` / `Start SW WD`).
+Next: find the timer that drives group 2 bit 2 (writes to `0x0601010A`-`0x06010132`) and the watchdog
+(feed register) so the OS can run.

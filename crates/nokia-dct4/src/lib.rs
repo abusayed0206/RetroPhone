@@ -33,6 +33,11 @@ pub struct Machine {
     pub rom_calls: BTreeMap<u32, u64>,
     pub semihosting_calls: u64,
     pub breakpoints: Vec<u32>,
+    pub irqs_taken: u64,
+    /// (ROM entry, caller) -> calls, and the arguments of the last call.
+    pub rom_callers: BTreeMap<(u32, u32), (u64, [u32; 4])>,
+    /// Stack words at the last call of each ROM entry (to find callers further up).
+    pub rom_stack: BTreeMap<u32, Vec<u32>>,
 }
 
 const POLL_LIMIT: u32 = 200_000;
@@ -50,6 +55,9 @@ impl Machine {
             rom_calls: BTreeMap::new(),
             semihosting_calls: 0,
             breakpoints: Vec::new(),
+            irqs_taken: 0,
+            rom_callers: BTreeMap::new(),
+            rom_stack: BTreeMap::new(),
         }
     }
 
@@ -85,6 +93,13 @@ impl Machine {
     fn rom_call(&mut self, pc: u32) {
         *self.rom_calls.entry(pc).or_default() += 1;
         let (r0, r1, r2) = (self.reg(0), self.reg(1), self.reg(2));
+        let (lr, r3) = (self.reg(reg::LR), self.reg(3));
+        let e = self.rom_callers.entry((pc, lr)).or_default();
+        e.0 += 1;
+        e.1 = [r0, r1, r2, r3];
+        let sp = self.reg(reg::SP);
+        let stack = (0..24).map(|i| self.bus.read(sp + 4 * i, 4)).collect();
+        self.rom_stack.insert(pc, stack);
         match pc - bus::ROM {
             0x00 => {
                 // copy(dst, src, len): seen copying 40 header bytes from the raw flash
@@ -93,7 +108,25 @@ impl Machine {
                     self.bus.write(r0 + i, 1, b);
                 }
             }
-            0x0E => {} // in-place SAFER K-64 block decryption with the chip's own key: unknown, left as is
+            0x0E => {
+                // Block cipher (data, length, buffer, mode) with the chip's own key: unknown.
+                // Mode 0x20 = the "Claudia" security block: left as is. Mode 0x90 = the random number
+                // generator (0x01485278) encrypting its state: any strong mixing will do, so use
+                // splitmix64 per 8-byte block (shortcut: not the real cipher; fine for randomness).
+                if self.reg(3) == 0x90 {
+                    for blk in 0..(r1 / 8).min(0x1000) {
+                        let a = r0 + 8 * blk;
+                        let mut x =
+                            (self.bus.read(a, 4) as u64) << 32 | self.bus.read(a + 4, 4) as u64;
+                        x = x.wrapping_add(0x9E37_79B9_7F4A_7C15);
+                        x = (x ^ (x >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+                        x = (x ^ (x >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+                        x ^= x >> 31;
+                        self.bus.write(a, 4, (x >> 32) as u32);
+                        self.bus.write(a + 4, 4, x as u32);
+                    }
+                }
+            }
             _ => self.set_reg(0, 0), // unknown: return 0 (results unused so far)
         }
         self.return_to_lr();
@@ -139,6 +172,11 @@ impl Machine {
                 continue;
             }
             self.bus.now = self.steps;
+            if self.cpu.irq_enable() && self.bus.irq_line() {
+                self.cpu.exception(Exception::Interrupt);
+                self.irqs_taken += 1;
+                continue;
+            }
             let polled_before = self.bus.cbus_log.len();
             if !self.cpu.step(&mut self.bus) {
                 return Stop::Undefined(pc);
@@ -180,11 +218,6 @@ impl Machine {
                 (ch, text)
             })
             .collect()
-    }
-
-    /// Raise an interrupt (unused until the interrupt controller is modelled).
-    pub fn irq(&mut self) {
-        self.cpu.exception(Exception::Interrupt);
     }
 }
 

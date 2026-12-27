@@ -1,6 +1,6 @@
 //! Runs DCT4 firmware prepared by tools/dct4_prepare.py and reports how far it got.
 //!
-//! usage: dct4-run <flash.plain> <flash.raw> <code-end hex> [--max N] [--flash-id 0089:8981] [--break ADDR]... [--mmio] [--png FILE]
+//! usage: dct4-run <flash.plain> <flash.raw> <code-end hex> [--max N] [--flash-id 0089:8981] [--break ADDR]... [--mmio] [--png FILE] [--dump FILE] [--tick PERIOD]
 
 use nokia_dct4::{Bus, Config, Machine};
 use std::time::Instant;
@@ -26,6 +26,7 @@ fn main() {
     let mut i = 3;
     let mut log_mmio = false;
     let mut png_path: Option<String> = None;
+    let mut dump_path: Option<String> = None;
     while i < args.len() {
         if args[i] == "--mmio" {
             log_mmio = true;
@@ -37,6 +38,14 @@ fn main() {
             "--flash-id" => cfg.flash_id = args[i + 1].split(':').map(|w| hex(w) as u16).collect(),
             "--break" => breaks.push(hex(&args[i + 1]) as u32),
             "--png" => png_path = Some(args[i + 1].clone()),
+            "--tick" => {
+                cfg.os_tick = Some((
+                    2,
+                    1 << 2,
+                    args[i + 1].replace('_', "").parse().expect("--tick PERIOD"),
+                ))
+            }
+            "--dump" => dump_path = Some(args[i + 1].clone()),
             other => panic!("unknown option {other}"),
         }
         i += 2;
@@ -58,6 +67,16 @@ fn main() {
         "ROM calls: {:x?}; semihosting calls: {}",
         m.rom_calls, m.semihosting_calls
     );
+    println!(
+        "interrupts: {} raised, {} taken; pending {:04x?}; masks {:04x?}",
+        m.bus.irqs_raised, m.irqs_taken, m.bus.irq_pending, m.bus.irq_mask
+    );
+    for ((entry, lr), (n, a)) in &m.rom_callers {
+        println!("  ROM {entry:#x} from {lr:#010x}: {n} calls, last args {a:08x?}");
+    }
+    for (entry, st) in &m.rom_stack {
+        println!("  ROM {entry:#x} stack: {st:08x?}");
+    }
     println!(
         "flash data: {} words programmed, {} blocks erased",
         m.bus.data.programmed_words, m.bus.data.erased_blocks
@@ -91,6 +110,10 @@ fn main() {
         m.bus.dma_transfers,
         cmds.join(" ")
     );
+    if let Some(path) = &dump_path {
+        std::fs::write(path, &m.bus.iram).expect("write dump");
+        println!("internal RAM (0x0-0xFFFFF) saved to {path}");
+    }
     if let Some(path) = &png_path {
         let rgb = m.bus.lcd.rgb();
         std::fs::write(

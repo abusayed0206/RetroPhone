@@ -15,6 +15,21 @@ const TIMER: u32 = 0x0601_0100; // +0x12: 16-bit down-counter
 const CBUS: u32 = 0x0601_0400; // serial bus to the UEM power chip
 const UEM_ADC_RESULT: u8 = 0x1A;
 const DMA: u32 = 0x0610_0000; // DMA controller; channel n registers at DMA + 0x10 * n (n >= 1)
+/// Interrupt groups 0-6: status registers (pending bits) and their ack / mask registers
+/// (dispatcher 0x010831BC, group table in RAM at 0x2690 on the 2600c-2).
+const IRQ_STATUS: [u32; 7] = [
+    0x0601_00B8,
+    0x0601_00BA,
+    0x0601_0100,
+    0x0601_0102,
+    0x0601_0104,
+    0x0601_0106,
+    0x0601_0108,
+];
+const IRQ_ACK0: u32 = 0x0601_0008; // group g: ack at +4g, mask at +4g+2
+/// DMA done: group 2 bit 6 (handler 0x01082F1D); raised this many instructions after a transfer.
+pub const IRQ_DMA: (usize, u16) = (2, 1 << 6);
+const DMA_IRQ_DELAY: u64 = 2_000;
 const LCD_CMD: u32 = CBUS + 0x1A; // display serial interface: command byte
 const LCD_DATA: u32 = CBUS + 0x1C; // display serial interface: data byte
 
@@ -31,6 +46,8 @@ pub struct Config {
     pub adc: u16,
     /// CPU instructions per timer tick.
     pub timer_div: u64,
+    /// OS tick interrupt: (group, bit mask, period in instructions). Raised while unmasked.
+    pub os_tick: Option<(usize, u16, u64)>,
 }
 
 impl Default for Config {
@@ -50,6 +67,9 @@ impl Default for Config {
             uem: vec![(0x1F, 0x0002)],
             adc: 0x0200,
             timer_div: 64,
+            // Off by default: with group 2 bit 2 every 50,000 instructions the 2600c-2 runs 14 ticks
+            // and then resets itself (watchdog?). Enable with dct4-run --tick while P12 continues.
+            os_tick: None,
         }
     }
 }
@@ -82,6 +102,14 @@ pub struct Bus {
     /// Writes to the display serial data register (CBUS block + 0x1C), and DMA register writes.
     pub serial_log: Vec<(u32, u16)>,
     pub lcd: Lcd,
+    /// Pending interrupt bits per group.
+    pub irq_pending: [u16; 7],
+    /// Interrupts to raise later: (instruction count, group, bits).
+    pub irq_events: Vec<(u64, usize, u16)>,
+    pub irqs_raised: u64,
+    pub irq_mask: [u16; 7],
+    next_event: u64,
+    next_tick: u64,
     pub dma_transfers: u64,
     cfg: Config,
 }
@@ -119,8 +147,12 @@ impl Bus {
         for &(r, v) in &cfg.uem {
             uem[r as usize & 31] = v;
         }
+        let mut iram = vec![0; 0x10_0000];
+        for slot in 0..8 {
+            iram[slot * 4..slot * 4 + 4].copy_from_slice(&0xE59F_F018u32.to_be_bytes()); // ldr pc, [pc, #0x18]
+        }
         Bus {
-            iram: vec![0; 0x10_0000],
+            iram,
             ram7: vec![0; 0x10_0000],
             ext: vec![0; 0x100_0000],
             api: vec![0; 0x10_0000],
@@ -139,6 +171,12 @@ impl Bus {
             log_mmio: false,
             serial_log: Vec::new(),
             lcd: Lcd::default(),
+            irq_pending: [0; 7],
+            irq_events: Vec::new(),
+            irqs_raised: 0,
+            irq_mask: [0; 7],
+            next_event: u64::MAX,
+            next_tick: 0,
             dma_transfers: 0,
             cfg,
         }
@@ -224,6 +262,9 @@ impl Bus {
         let v = match addr {
             0x0600_8000 | 0x0600_9000 => self.reg(addr) | 1, // clock/PLL lock bit
             a if a == TIMER + 0x12 => (0u64.wrapping_sub(self.now / self.cfg.timer_div)) as u16,
+            a if IRQ_STATUS.contains(&a) => {
+                self.irq_pending[IRQ_STATUS.iter().position(|&x| x == a).unwrap_or(0)]
+            }
             a if a == CBUS + 0x22 => self.reg(addr) | 0x400, // transfer finished
             a if a == CBUS + 0x2A => self.reg(addr) | 0x0003, // serial status: data ready, done
             _ => self.reg(addr & !1),
@@ -254,11 +295,23 @@ impl Bus {
         {
             self.serial_log.push((addr, v));
         }
+        if (IRQ_ACK0..IRQ_ACK0 + 28).contains(&addr) {
+            let g = ((addr - IRQ_ACK0) / 4) as usize;
+            if (addr - IRQ_ACK0).is_multiple_of(4) {
+                self.irq_pending[g] &= !v; // write 1 to clear
+            } else {
+                self.irq_mask[g] = v;
+            }
+        }
         if addr == LCD_CMD {
             self.lcd.command(v as u8);
         } else if addr == LCD_DATA {
             self.lcd.data(v as u8);
-        } else if addr > DMA && addr < DMA + 0x100 && (addr - DMA).is_multiple_of(0x10) && v & 1 != 0 {
+        } else if addr > DMA
+            && addr < DMA + 0x100
+            && (addr - DMA).is_multiple_of(0x10)
+            && v & 1 != 0
+        {
             self.dma_start(addr);
         }
         if addr == CBUS + 0x22 {
@@ -286,14 +339,50 @@ impl Bus {
 }
 
 impl Bus {
+    /// Raises due interrupt events; true when an enabled interrupt is pending.
+    pub fn irq_line(&mut self) -> bool {
+        if let Some((g, bits, period)) = self.cfg.os_tick
+            && self.now >= self.next_tick
+        {
+            self.next_tick = self.now + period;
+            if self.irq_mask[g] & bits != 0 {
+                self.irq_pending[g] |= bits;
+                self.irqs_raised += 1;
+            }
+        }
+        if self.now >= self.next_event {
+            let now = self.now;
+            let mut i = 0;
+            while i < self.irq_events.len() {
+                let (due, g, bits) = self.irq_events[i];
+                if due <= now {
+                    self.irq_pending[g] |= bits;
+                    self.irqs_raised += 1;
+                    self.irq_events.swap_remove(i);
+                } else {
+                    i += 1;
+                }
+            }
+            self.next_event = self
+                .irq_events
+                .iter()
+                .map(|e| e.0)
+                .min()
+                .unwrap_or(u64::MAX);
+        }
+        (0..7).any(|g| self.irq_pending[g] & self.irq_mask[g] != 0)
+    }
+
     /// DMA channel at `ch`: +4 = byte count - 1, +8/+A = destination, +C/+E = source (2600c-2 0x01082F38).
-    /// Runs the whole transfer at once. shortcut: no completion interrupt yet (needs the interrupt
-    /// controller, P12), so the driver waits for its flag and reports "LCD DMA timeout".
+    /// Runs the whole transfer at once and raises the DMA-done interrupt a little later.
     fn dma_start(&mut self, ch: u32) {
         let count = self.reg(ch + 4) as u32 + 1;
         let dst = (self.reg(ch + 8) as u32) << 16 | self.reg(ch + 0xA) as u32;
         let src = (self.reg(ch + 0xC) as u32) << 16 | self.reg(ch + 0xE) as u32;
         self.dma_transfers += 1;
+        let due = self.now + DMA_IRQ_DELAY + count as u64;
+        self.irq_events.push((due, IRQ_DMA.0, IRQ_DMA.1));
+        self.next_event = self.next_event.min(due);
         for i in 0..count {
             let b = self.read(src + i, 1) as u8;
             if dst == LCD_DATA {

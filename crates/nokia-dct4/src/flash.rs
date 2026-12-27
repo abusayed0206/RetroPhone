@@ -18,6 +18,9 @@ pub struct FlashChip {
     left: u32,
     pub programmed_words: u64,
     pub erased_blocks: u64,
+    /// Status reads still to report busy after an erase or program (real chips take a while, and
+    /// the 2600c-2 driver waits until it has seen busy once: RAM routine 0x102C).
+    busy: std::cell::Cell<u32>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -53,6 +56,7 @@ impl FlashChip {
             left: 0,
             programmed_words: 0,
             erased_blocks: 0,
+            busy: std::cell::Cell::new(0),
         }
     }
 
@@ -71,7 +75,15 @@ impl FlashChip {
                 .iter()
                 .find(|(w, _)| *w == word & 0xFF)
                 .map_or(0, |(_, v)| *v as u32),
-            Mode::Status => 0x80,
+            Mode::Status => {
+                let n = self.busy.get();
+                if n > 0 {
+                    self.busy.set(n - 1);
+                    0x00
+                } else {
+                    0x80
+                }
+            }
             Mode::Array => self.data.get(off..off + size).map_or(0xFFFF_FFFF, |b| {
                 b.iter().fold(0u32, |acc, &x| acc << 8 | x as u32)
             }),
@@ -109,6 +121,7 @@ impl FlashChip {
                     if start < end {
                         self.data[start..end].fill(0xFF);
                         self.erased_blocks += 1;
+                        self.busy.set(4);
                     }
                 }
                 self.seq = Seq::None;
@@ -134,6 +147,7 @@ impl FlashChip {
                 *d &= (value >> (8 * (size - 1 - i))) as u8; // flash only clears bits
             }
             self.programmed_words += 1;
+            self.busy.set(2);
         }
     }
 }
