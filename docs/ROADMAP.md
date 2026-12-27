@@ -44,6 +44,9 @@ Engine notes:
 
 ## Stage D: DCT3 phones boot in the app
 
+Parked by the user on 2026-12-27 after D4: the DCT3 engine is proven, so bringing it into the app
+(D5-D10) comes later. Newer phones come first: stage N below.
+
 | ID | Task | Needs | Done when | Status |
 | --- | --- | --- | --- | --- |
 | D1 | Settle the DCT3 licence: read every licence header and `third_party/` notice; write the result here | — | this file names the licence of each part | done 2026-12-27, see notes |
@@ -100,6 +103,40 @@ So no assembly step is needed. Knobs (from `tools/boot_trace_config.c`): firmwar
 | 5210 NSM-5 | `nsm5_5.400` | `nsm5_5.40e` | `5210 virgin eeprom.pmm` | yes, v5.40 |
 
 Checked from headers: `NHM5NY06.390` starts at 0x200000 (MCU), `NHM5NY06.39E` at 0x340000 (PPM).
+
+## Stage N: newer phones (priority from 2026-12-27)
+
+Order, and why:
+
+1. **Series 40 on DCT4: Nokia 3100 (RH-19) first**, then 3200 (RH-30), 6100 (NPL-2), 6610 (NHL-4U),
+   7210 (NHL-4). These are the direct successors of the DCT3 phones. No emulator exists, so we build
+   one. Our `resources/firmware/DCT4/` already holds 45 Nokia installers for them. The 3100 installer
+   `RH-19dp_v_9.00__mcu06.11.exe` contains, inside `products/RH-19/archive.dpc`, the MCU image
+   `rh19__06.110`, the language packs `rh19__06.11a`…`.11w`, and the content images
+   `rh19__06.11.ucp_*`. That is the same naming scheme as the DCT3 files the DCT3 engine boots.
+2. **Symbian S60 and N-Gage through EKA2L1**: N-Gage, 6600, N70, N95, E71, 5800. The engine exists
+   and installs a phone from official firmware (`.vpl` plus `.fpsx`, see its
+   `src/emu/system/src/installation/firmware.cpp`) or from a ROM dump. We have none of these files
+   yet; the user supplies them. That is stage S below.
+3. **Series 40 on DCT4.5 and BB5** (6230i RM-72, 6300): later. They add signed boot and more security
+   hardware. Research them after the 3100 boots.
+
+How we unpack DCT4 installers without running Nokia programs: `7z x <installer>.exe` gives
+`Disk1/data1.cab`; `D:/temp/unshield/unshield.exe -d out x data1.cab` gives `products/<type>/archive.dpc`
+and `.ini` files. We do **not** run the bundled `DPcompactor.exe` (a downloaded program); task N1 reads
+`.dpc` files with our own code. The `.dpc` starts `5D 00 00 80 00` and then holds a list of
+file names, which looks like LZMA-compressed parts.
+
+| ID | Task | Needs | Done when | Status |
+| --- | --- | --- | --- | --- |
+| N1 | `.dpc` reader: a script in `tools/` that lists and extracts files from `archive.dpc` | — | extracts `rh19__06.110` and the PPMs from the RH-19 v9.00 installer | todo |
+| N2 | Unpack all 45 DCT4 installers with N1; write which phones and versions have an MCU image | N1 | table in this file | todo |
+| N3 | Read the 3100 MCU image: format (WinTesla records?), load address, entry point, Thumb/ARM | N1 | notes in `docs/dct4-notes.md` | todo |
+| N4 | `dct4-probe`: run the MCU image on the DCT3 engine's ARM core (`src/core/dct3_core.h` takes I/O hooks) and log every hardware register access until it stops | N3 | log of the first registers touched and where boot halts | todo |
+| N5 | Map the hardware from N4: UPP ASIC timers, interrupts, keypad, LCD controller, CCONT/UEM power chip. Reuse public DCT4 notes (Blacksphere, Nokix, osmocom list) | N4 | each register group named in `docs/dct4-notes.md` | todo |
+| N6 | Fake each peripheral just enough to pass boot, one at a time | N5 | boot reaches the first LCD write | todo |
+| N7 | LCD model (128×128 colour) and screen dump | N6 | PNG of the first screen | todo |
+| N8 | Keypad and boot to standby | N7 | PNG of 3100 standby; key press changes the screen | todo |
 
 ## Stage S: Symbian phones boot in the app (EKA2L1)
 

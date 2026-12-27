@@ -41,7 +41,7 @@ DCT3 engine source: `resources/tools/nokia-dct3-emulator` (djr-747, commit `ae58
 
 ## Next steps
 
-1. Continue the roadmap at the first open task. Done so far: D1, D2, D3 (user confirmed 3410 and 3310 run live in WSLg), A1, A2, D4 (`tools/dct3-host`, built in WSL at `/root/dct3/host-lto/dct3-host`). Next: D5 (Windows build of dct3-host) or A6 + D6 (Rust side).
+1. Continue the roadmap at the first open task. Done so far: D1, D2, D3 (user confirmed 3410 and 3310 run live in WSLg), A1, A2, D4 (`tools/dct3-host`, built in WSL at `/root/dct3/host-lto/dct3-host`). D5-D10 (DCT3 inside the app) are parked by the user. Next: stage N in the roadmap, starting N1 (`.dpc` reader for the Nokia 3100 firmware).
 2. Local builds are allowed (WSL too).
 
 ## What the user decided
