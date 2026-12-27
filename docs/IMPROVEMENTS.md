@@ -13,13 +13,13 @@ Open work only, most important first in each group. Remove an item when it is do
   also needs CTSI CC1 bit 11); the boot ROM calls are stand-ins (the RNG is splitmix64); no DSP, so start-up
   resets after `mtc_idle_loop()` (`TRA_MTC_PNS_DEV_TIMEOUT`).
 - P6c (ROM decrypt retry loop, 200k calls) is open in the Python probe only; the Rust engine gets past it.
-- ngfxe's changes for the 2600c-2 are kept as patches in `patches/ngfxe/` (apply with `git am` on ngfxe `e9b41ea`).
+- ngfxe's changes for the 2600c-2 are kept as patches in `patches/ngfxe/` (apply with `git am` on `defteame/main`
+  `40b4b724`). The older series on `e9b41ea` is branch `retrophone-2600c2` in the clone only.
   Upstream them once the phone runs.
 - UPP8M v6.11 facts still borrowed from v3.5 (ngfxe `upp.rs`): the raw flash alias `0x09000000`, the DSP DMA local
   map, the process; the RAM is 1 MiB though the manual says 4.5 Mbit; the asic id is one of five. Check each in P13h.
-- UEMCLite v3.0 runs on ngfxe's `uemk-edge` model as a guess. UEMCLite has five power modes, not seven, and 07.60's
-  register table is not found (its driver differs from the 6610i's). If P13h stops in the power chip, write a
-  `uemclite` backend in `ngfxe-pmic-uem` from 07.60's driver.
+- UEMCLite v3.0 now uses upstream ngfxe's `uemclite` model, written for the 1600's V2.2. Compare 07.60's power-chip
+  driver with the 1600's 7.02 if P13h stops in the power chip.
 - The 2600c-2's flash block map (uniform 128 KiB) and timings in ngfxe are borrowed. Read 07.60's PMM page table to
   measure the map, the way ngfxe did for the 6220.
 - ngfxe's SUEZ panel: the window commands' high bytes are ignored (07.60 sends 0); its id bytes are 0 (any passes);

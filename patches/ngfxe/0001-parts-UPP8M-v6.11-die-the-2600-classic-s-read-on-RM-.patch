@@ -1,59 +1,34 @@
-From 0aaf6a93a6dbd8edcee25dfadffbe67b90df5cbb Mon Sep 17 00:00:00 2001
+From a0c936f5f131096b065e4337f9454b11b70ddea8 Mon Sep 17 00:00:00 2001
 From: "MD. ABU SAYED" <hello@sayed.page>
 Date: Sun, 27 Dec 2026 16:36:05 +0100
-Subject: [PATCH 1/5] parts: UPP8M v6.11 die (the 2600 classic's), read on
+Subject: [PATCH 1/3] parts: UPP8M v6.11 die (the 2600 classic's), read on
  RM-340 07.60
 
 ---
- .../nodes/ngfxe-node-upp/src/capabilities.rs  |  10 +-
- .../libs/phones/ngfxe-parts/src/upp.rs        | 105 +++++++++++++++++-
- .../libs/phones/ngfxe-products-upp/src/lib.rs |   4 +-
- 3 files changed, 114 insertions(+), 5 deletions(-)
+ .../nodes/ngfxe-node-upp/src/capabilities.rs  |   1 +
+ .../libs/phones/ngfxe-parts/src/upp.rs        | 111 ++++++++++++++++++
+ .../libs/phones/ngfxe-products-upp/src/lib.rs |   1 +
+ 3 files changed, 113 insertions(+)
 
 diff --git a/src/emulator/libs/nodes/ngfxe-node-upp/src/capabilities.rs b/src/emulator/libs/nodes/ngfxe-node-upp/src/capabilities.rs
-index 7fca4a3..1fbc96f 100644
+index a7d3dbd6..004773fd 100644
 --- a/src/emulator/libs/nodes/ngfxe-node-upp/src/capabilities.rs
 +++ b/src/emulator/libs/nodes/ngfxe-node-upp/src/capabilities.rs
-@@ -3,7 +3,7 @@
- //! What this node crate models, as tables. The `upp` family declares the same as its `Capabilities`
- //! (`ngfxe-products-upp`), which the catalogue judges every board against; `ngfxe-assembly`'s `tests/capabilities.rs`
- //! holds the two equal. [`board::board_facts`](crate::board::board_facts) refuses a die of the line without a revision
--//! row (a UPP2M, a UPP8M v6, a UPPCosto).
-+//! row (a UPP2M, a UPPCosto).
- 
- use alloc::vec::Vec;
- 
-@@ -16,7 +16,13 @@
- 
- /// The dies the node's blocks were built and checked against, by `SiliconRev` id. `upp8m-v3.5-pbga173` (the 3220's) is
- /// v3.5's die in its 173-ball package.
--pub const REVISIONS: &[&str] = &["upp8m-v3.01b2", "upp8m-v3.5", "upp8m-v2.2", "upp8m-v3.5-pbga173"];
-+pub const REVISIONS: &[&str] = &[
-+    "upp8m-v3.01b2",
-+    "upp8m-v3.5",
-+    "upp8m-v2.2",
-+    "upp8m-v3.5-pbga173",
+@@ -27,6 +27,7 @@
+     "upp8m-v4.3-pbga173",
+     "upp2m-v1.0",
+     "upp2m-v2",
 +    "upp8m-v6.11",
-+];
+ ];
  
  /// The MCU core: `ngfxe-cpu-arm`'s ARM7TDMI, big-endian.
- pub const CORES: &[(CoreKind, Endian)] = &[(CoreKind::Arm7tdmi, Endian::Be32)];
 diff --git a/src/emulator/libs/phones/ngfxe-parts/src/upp.rs b/src/emulator/libs/phones/ngfxe-parts/src/upp.rs
-index 3e00cd2..5117232 100644
+index f05c398f..64b7aa56 100644
 --- a/src/emulator/libs/phones/ngfxe-parts/src/upp.rs
 +++ b/src/emulator/libs/phones/ngfxe-parts/src/upp.rs
-@@ -1,7 +1,7 @@
- // SPDX-License-Identifier: MPL-2.0
- 
- //! UPP8M silicon revisions (L4), by die marking, with their core, DSP and self-test facts: v3.01B2, v3.5 (in the
--//! 144-ball and the 173-ball package) and v2.2.
-+//! 144-ball and the 173-ball package), v2.2 and v6.11.
- //!
- //! The literals name no handset; a board picks one by reference. Facts equal on every die are still written per die:
- //! each is measured per die, with its own evidence, and is not a rule of the family.
-@@ -557,3 +557,106 @@ const fn line(line: u8, genio: u8, upp_in: bool, pin: &'static str) -> TestifLin
-         testif_lines: Fact::Known(&TESTIF_LINES_UPP8M, TESTIF_EV),
-     }),
+@@ -883,3 +883,114 @@ const fn upp2m(asic_id: Fact<u16>) -> UppRevFacts {
+          table lists it)",
+     ))),
  };
 +
 +/// The DSP of the v6.11 die: v3's Lead3, its bank table read again on the one v6.11 build read (RM-340 07.60).
@@ -156,30 +131,28 @@ index 3e00cd2..5117232 100644
 +                 engine (start-up reason MTC_NORMAL) [C:run]; the pairing [D] and lines 12-14's order [S] as on v3",
 +            ),
 +        ),
++        // the existing UPP profiles' behaviour for each, as v3.5 keeps it
++        boot_rom_thumb_return: None,
++        boot_rom_status: None,
++        timer_start_on_reload: None,
++        codec_enabled_at_reset: None,
++        api_ram_bytes: None,
++        dsp_fast_return: None,
++        mcu_sound: None,
 +    }),
 +};
 diff --git a/src/emulator/libs/phones/ngfxe-products-upp/src/lib.rs b/src/emulator/libs/phones/ngfxe-products-upp/src/lib.rs
-index 9ab4997..892fadd 100644
+index 1ac01a45..a73a3c36 100644
 --- a/src/emulator/libs/phones/ngfxe-products-upp/src/lib.rs
 +++ b/src/emulator/libs/phones/ngfxe-products-upp/src/lib.rs
-@@ -71,7 +71,7 @@ pub mod products {
- };
- 
- /// What the `upp` family's crates model (the assembly's feature `upp`): the node crate `ngfxe-node-upp` (the
--/// assembly's `node-upp`) with the UPP line and the four UPP8M dies it has a revision row for (v3.5 in two packages);
-+/// assembly's `node-upp`) with the UPP line and the five UPP8M dies it has a revision row for (v3.5 in two packages);
- /// `ngfxe-cpu-arm`'s ARM7TDMI; `ngfxe-ip-lead3`'s Lead3 megacell around `ngfxe-cpu-c55x`'s Lead3 phase 2+; the
- /// stand-in `ngfxe-dsp-hle-mdi` in the MDI slot; `ngfxe-pmic-uem` for the UEM lineage; the companion, panel, camera
- /// accelerator and RF die models the node's builder knows; Helgo's three bands (900 for both GSM 900s); the DCT-4 lay
-@@ -79,7 +79,7 @@ pub mod products {
- /// assembly's test holds the node crate's tables to it.
- pub const CAPABILITIES: Capabilities = Capabilities {
-     socs: &[SocKind::Upp],
--    silicon: &["upp8m-v3.01b2", "upp8m-v3.5", "upp8m-v2.2", "upp8m-v3.5-pbga173"],
-+    silicon: &["upp8m-v3.01b2", "upp8m-v3.5", "upp8m-v2.2", "upp8m-v3.5-pbga173", "upp8m-v6.11"],
+@@ -106,6 +106,7 @@ pub mod products {
+         "upp8m-v4.3-pbga173",
+         "upp2m-v1.0",
+         "upp2m-v2",
++        "upp8m-v6.11",
+     ],
      cores: &[(CoreKind::Arm7tdmi, Endian::Be32)],
      megacells: &[MegacellKind::Lead3],
-     dsps: &[DspKind::Lead3],
 -- 
 2.56.0.windows.2
 

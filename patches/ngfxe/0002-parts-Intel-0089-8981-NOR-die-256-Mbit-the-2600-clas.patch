@@ -1,23 +1,24 @@
-From e33f3d334d25ee82de44e02df0395b5adfb2dce7 Mon Sep 17 00:00:00 2001
+From 682a3190c8be0cb86d9780816145e197a02d51b2 Mon Sep 17 00:00:00 2001
 From: "MD. ABU SAYED" <hello@sayed.page>
 Date: Sun, 27 Dec 2026 16:55:39 +0100
-Subject: [PATCH 4/5] parts: Intel 0089:8981 NOR die, 256 Mbit (the 2600
+Subject: [PATCH 2/3] parts: Intel 0089:8981 NOR die, 256 Mbit (the 2600
  classic's); test of a 32 MiB Intel die
 
 ---
  .../hardware/ngfxe-part-mem/tests/nor_die.rs  | 54 ++++++++++++++++++-
- .../libs/phones/ngfxe-parts/src/nor.rs        | 50 +++++++++++++++++
- 2 files changed, 102 insertions(+), 2 deletions(-)
+ .../libs/phones/ngfxe-parts/src/nor.rs        | 49 +++++++++++++++++
+ 2 files changed, 101 insertions(+), 2 deletions(-)
 
 diff --git a/src/emulator/libs/hardware/ngfxe-part-mem/tests/nor_die.rs b/src/emulator/libs/hardware/ngfxe-part-mem/tests/nor_die.rs
-index a93f8dd..a7fc422 100644
+index 20aa9ae4..f9ba6bd7 100644
 --- a/src/emulator/libs/hardware/ngfxe-part-mem/tests/nor_die.rs
 +++ b/src/emulator/libs/hardware/ngfxe-part-mem/tests/nor_die.rs
-@@ -42,14 +42,26 @@ fn new(name: &'static str, set: Cmdset, mfr: u16, dev: u16, ext: u16) -> Fx {
- 
-     /// A die whose cells are laid in `order`.
-     fn with_order(name: &'static str, set: Cmdset, jedec: NorJedec, order: CellOrder) -> Fx {
-+        Fx::with_geom(name, set, jedec, order, geom_128m_top_boot(), DIE_BYTES)
+@@ -52,15 +52,28 @@ fn with_words(
+         jedec: NorJedec,
+         device_words: Option<[u16; 2]>,
+         order: CellOrder,
++    ) -> Fx {
++        Fx::with_geom(name, set, jedec, device_words, order, geom_128m_top_boot(), DIE_BYTES)
 +    }
 +
 +    /// A die of `bytes` with the sector map `geom`.
@@ -25,10 +26,11 @@ index a93f8dd..a7fc422 100644
 +        name: &'static str,
 +        set: Cmdset,
 +        jedec: NorJedec,
++        device_words: Option<[u16; 2]>,
 +        order: CellOrder,
 +        geom: ngfxe_part_mem::nor::NorGeometry,
 +        bytes: usize,
-+    ) -> Fx {
+     ) -> Fx {
          let mut ctx = Ctx::new(name);
          // An unmodelled ID or CFI address is reported, not aborted; the tests assert on the counters.
          ctx.fx.set_fault_policy(FaultPolicy::Ones);
@@ -41,11 +43,11 @@ index a93f8dd..a7fc422 100644
 +            geom,
              cmdset: set,
              jedec,
-             rcr_reset: 0x8000, // asynchronous read [S]
-@@ -1142,3 +1154,41 @@ fn test_nor_dirty_map() {
-     assert_eq!(b.dirty_chunks(), 2);
-     assert_eq!(b.nor.dirty_misses(&b.stores, None, 0), 0);
- }
+             device_words,
+@@ -1607,4 +1620,41 @@ fn the_reads_key_moves_with_what_another_master_reads() {
+         count,
+         "a buffered program's word goes into the array at once"
+     );
 +
 +/// The 2600 classic's die (`ngfxe-parts` `NOR_INTEL_8981`): 32 MiB, Intel, 0089/8981, 256 uniform 128 KiB blocks. Its
 +/// build's ID routine writes at flash 0x02DC0000, die offset 0x01DC0000 \[C:fw\]: the ID answers there, the CFI size is
@@ -68,7 +70,7 @@ index a93f8dd..a7fc422 100644
 +        dev: 0x8981,
 +        ext: 0,
 +    };
-+    let mut f = Fx::with_geom("nor.intel8981", Cmdset::Intel, jedec, CellOrder::Be, geom, 0x200_0000);
++    let mut f = Fx::with_geom("nor.intel8981", Cmdset::Intel, jedec, None, CellOrder::Be, geom, 0x200_0000);
 +    const ID_OFF: u32 = 0x01DC_0000;
 +    f.wr(ID_OFF, INTEL_READ_ID);
 +    assert_eq!(f.rd(ID_OFF), 0x0089);
@@ -83,15 +85,15 @@ index a93f8dd..a7fc422 100644
 +    f.wr(ID_OFF, INTEL_READ_ARRAY);
 +    assert_eq!(f.rd(ID_OFF + 0x1_FFFE), 0xFFFF, "the whole 128 KiB block erases");
 +    assert_eq!(f.rd(ID_OFF + 0x2_0000), 0x0000, "the next block stays");
-+}
+ }
 diff --git a/src/emulator/libs/phones/ngfxe-parts/src/nor.rs b/src/emulator/libs/phones/ngfxe-parts/src/nor.rs
-index 731f6b9..1cb14c4 100644
+index eea34477..093045e0 100644
 --- a/src/emulator/libs/phones/ngfxe-parts/src/nor.rs
 +++ b/src/emulator/libs/phones/ngfxe-parts/src/nor.rs
-@@ -211,3 +211,53 @@
-     nor: Some(&NOR_K8S2815ETA),
+@@ -781,4 +781,53 @@ macro_rules! k8s6415e {
+         },
+     }),
      ram: None,
- };
 +
 +/// The 256 Mbit ×16 map of the 2600 classic's Intel die: 256 uniform 128 KiB blocks, sixteen 2 MiB partitions. Only
 +/// the size is measured; the block and partition sizes are the Intel 1.8 V cellular family's main block and partition
@@ -141,7 +143,7 @@ index 731f6b9..1cb14c4 100644
 +    ),
 +    geometry: &GEOM_256M_UNIFORM_128K,
 +    timing: &TIMING_1V8_BURST_128M,
-+};
+ };
 -- 
 2.56.0.windows.2
 

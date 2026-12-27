@@ -45,7 +45,7 @@ State on 2026-12-27:
 Rules for ngfxe work:
 
 - After each ngfxe commit, refresh the patch copy in our repo:
-  `git format-patch main -o D:/RetroPhone/patches/ngfxe` (from the ngfxe clone), then commit it here.
+  `git format-patch defteame/main -o D:/RetroPhone/patches/ngfxe` (from the ngfxe clone), then commit it here.
 
 - Changes to ngfxe go on a branch `retrophone-2600c2` in its clone, committed there after each step (our repo
   does not track that folder). Record each step in our docs and commit those too.
@@ -68,10 +68,11 @@ Rules for ngfxe work:
 
 ## Next steps
 
-1. **P13f** in [docs/ROADMAP.md](docs/ROADMAP.md): check ngfxe's UPP DMA covers the LCD refresh, on branch
-   `retrophone-2600c2` in `resources/tools/ngfxe` (done there: P13a die, P13b power chip, P13c product skeleton,
-   P13d flash die, P13e SUEZ panel).
-2. Then P13g-P13j in order. Stop for the user to test after P13h (first 2600c-2 screen on ngfxe) and P13j.
+1. Work moved onto upstream (see "Revised" in [docs/ROADMAP.md](docs/ROADMAP.md) P13): branch `retrophone-2600c2-up`
+   on `defteame/main` (`40b4b724`) in `resources/tools/ngfxe`, remote `defteame`. Re-applied, not yet built: P13a die,
+   P13d flash, P13b power chip (now on upstream's `uemclite` model). Next: build and test those, then P13c (xtask
+   new-product RM-340), redo P13e SUEZ on the new display crate, then P13f-P13j.
+2. Before each step, check GitHub: `git fetch defteame`, ngfxe issue #36, and a search for the part (user, 2026-12-27). Stop for the user to test after P13h (first 2600c-2 screen on ngfxe) and P13j.
 
 ## What the user decided
 

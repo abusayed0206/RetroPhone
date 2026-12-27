@@ -138,6 +138,14 @@ resources/firmware/DCT4_unpacked/RM-340_07.60` and run the probe command it prin
 
 ### P13: the 2600c-2 on ngfxe, step by step
 
+**Revised 2026-12-27.** Upstream moved on: the `defteame/ngfxe` mirror is 1,025 commits past our base `e9b41ea`
+(at `40b4b724`, ngfxe 0.4.6), with a real `uemclite` power-chip model (from the Nokia 1600, RH-64), more UPP dies and
+boards, and a reworked display crate. Its [issue #36](https://github.com/defteame/ngfxe/issues/36) asks for the
+2600 classic; no work on it yet. So our work moves to branch `retrophone-2600c2-up` on `defteame/main`:
+P13a die and P13d flash re-applied, P13b now on the `uemclite` model (not `uemk-edge`), P13c to regenerate with
+upstream's xtask, P13e to redo on the new display crate (colour RAM is still 132x132 there). The old branch
+`retrophone-2600c2` (on `e9b41ea`) is kept. None of the re-applied steps is built on the new base yet.
+
 Work in `resources/tools/ngfxe` on branch `retrophone-2600c2` (create it first); commit there after each step,
 and record each step in `docs/dct4-notes.md` and `docs/TESTING.md`. Guide: `docs/guide/adding-a-phone.md` in
 ngfxe. Every value is a `Fact` with evidence: `Fact::c` (read in the firmware or seen in a run), `Fact::d`
