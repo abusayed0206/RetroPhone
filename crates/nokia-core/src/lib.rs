@@ -55,7 +55,7 @@ impl Key {
     }
 }
 
-/// A handset a game can be run on.
+/// A Nokia handset: a target for J2ME games, a firmware to boot, or both.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Phone {
     /// Stable identifier used in saved data.
@@ -65,6 +65,35 @@ pub struct Phone {
     pub width: u32,
     pub height: u32,
     pub touch: bool,
+    pub family: Family,
+    /// Runs `.jar` games (through Kilox).
+    pub java: bool,
+    /// How its own firmware boots, if any engine can boot it.
+    pub firmware: Option<Firmware>,
+}
+
+/// Platform generation, used to group phones in the catalog.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Family {
+    Dct3,
+    Series40,
+    S60,
+}
+
+/// A firmware engine and the product code (type designation) it is matched by.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Firmware {
+    pub engine: FirmwareEngine,
+    /// Nokia type designation such as `NHM-5`; firmware files carry it.
+    pub product_code: &'static str,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FirmwareEngine {
+    /// djr-747/nokia-dct3-emulator, run as the `dct3-host` child process.
+    Dct3,
+    /// EKA2L1, run as a child process.
+    Eka2l1,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

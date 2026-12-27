@@ -2,7 +2,7 @@ use crate::player::{Player, records_name, state_name};
 use crate::store::{SOUND_FONT, Store};
 use crate::{Msg, Outbox, theme};
 use eframe::egui::{self, RichText, vec2};
-use nokia_catalog::{Game, PHONES, phone_by_id, read_jar};
+use nokia_catalog::{Game, PHONES, java_phones, phone_by_id, read_jar};
 use nokia_core::{Phone, Status};
 use std::sync::mpsc;
 
@@ -264,7 +264,7 @@ impl App {
             }
             egui::ScrollArea::vertical().show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                for phone in &PHONES {
+                for phone in java_phones() {
                     let mut games = self
                         .entries
                         .iter()
@@ -316,7 +316,7 @@ impl App {
                 egui::ComboBox::from_id_salt("phone")
                     .selected_text(phone.name)
                     .show_ui(ui, |ui| {
-                        for option in &PHONES {
+                        for option in java_phones() {
                             ui.selectable_value(&mut phone, option, option.name);
                         }
                     });

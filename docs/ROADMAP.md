@@ -35,7 +35,7 @@ Engine notes:
 
 | ID | Task | Needs | Done when | Status |
 | --- | --- | --- | --- | --- |
-| A1 | Phone list as data: `crates/nokia-catalog/phones.toml` (or extend `PHONES`) with family, engine, screen, keypad layout, firmware path pattern, era | — | unit test loads every phone; each has an engine | todo |
+| A1 | Phone list as data: extend `PHONES` with family, Java support and firmware engine + product code | — | unit test: every phone has an engine | done 2026-12-27: `Phone.family/java/firmware`, 14 phones (6 DCT3, N-Gage added); games match `java_phones()` only. Keypad layout per phone moves to D7 |
 | A2 | Firmware scanner: find DCT3 packs and EKA2L1 ROMs under a user folder and match them to phones by product code (NHM-5 → 3310) | A1 | test maps all six packs in `resources/firmware/DCT3` | todo |
 | A3 | Home screen with two tabs: **Phones** (grid, a badge saying "boots" / "needs firmware" / "Java shell") and **Games** (current catalog) | A1 | manual check: both tabs show; clicking a phone opens a detail page | todo |
 | A4 | Game categories: genre, publisher, screen size, engine; keyword search | — | search "racing 240x320" returns matching games | todo |

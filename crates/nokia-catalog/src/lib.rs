@@ -1,30 +1,59 @@
 //! Identifies imported games and matches them to Nokia handsets.
 
-use nokia_core::Phone;
+use nokia_core::{Family, Firmware, FirmwareEngine, Phone};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::io::{Cursor, Read};
 use zip::ZipArchive;
 
 /// Ordered oldest first; the library lists them in this order.
-pub const PHONES: [Phone; 8] = [
-    phone("3410", "Nokia 3410", 2002, 96, 65, false),
-    phone("6610", "Nokia 6610", 2002, 128, 128, false),
-    phone("6230i", "Nokia 6230i", 2005, 208, 208, false),
-    phone("n70", "Nokia N70", 2005, 176, 208, false),
-    phone("6300", "Nokia 6300", 2007, 240, 320, false),
-    phone("n95", "Nokia N95", 2007, 240, 320, false),
-    phone("e71", "Nokia E71", 2008, 320, 240, false),
-    phone("5800", "Nokia 5800 XpressMusic", 2008, 360, 640, true),
+pub const PHONES: [Phone; 14] = [
+    dct3("3210", "Nokia 3210", 1999, 84, 48, "NSE-8"),
+    dct3("3310", "Nokia 3310", 2000, 84, 48, "NHM-5"),
+    dct3("3330", "Nokia 3330", 2001, 84, 48, "NHM-6"),
+    dct3("2100", "Nokia 2100", 2002, 96, 65, "NAM-2"),
+    Phone {
+        java: true,
+        ..dct3("3410", "Nokia 3410", 2002, 96, 65, "NHM-2")
+    },
+    dct3("5210", "Nokia 5210", 2002, 84, 48, "NSM-5"),
+    java("6610", "Nokia 6610", 2002, 128, 128, Family::Series40),
+    s60("ngage", "Nokia N-Gage", 2003, 176, 208, "NEM-4"),
+    java("6230i", "Nokia 6230i", 2005, 208, 208, Family::Series40),
+    Phone {
+        firmware: eka2l1("RM-84"),
+        ..java("n70", "Nokia N70", 2005, 176, 208, Family::S60)
+    },
+    java("6300", "Nokia 6300", 2007, 240, 320, Family::Series40),
+    Phone {
+        firmware: eka2l1("RM-159"),
+        ..java("n95", "Nokia N95", 2007, 240, 320, Family::S60)
+    },
+    Phone {
+        firmware: eka2l1("RM-346"),
+        ..java("e71", "Nokia E71", 2008, 320, 240, Family::S60)
+    },
+    Phone {
+        touch: true,
+        firmware: eka2l1("RM-356"),
+        ..java(
+            "5800",
+            "Nokia 5800 XpressMusic",
+            2008,
+            360,
+            640,
+            Family::S60,
+        )
+    },
 ];
 
-const fn phone(
+const fn java(
     id: &'static str,
     name: &'static str,
     year: u16,
     width: u32,
     height: u32,
-    touch: bool,
+    family: Family,
 ) -> Phone {
     Phone {
         id,
@@ -32,8 +61,56 @@ const fn phone(
         year,
         width,
         height,
-        touch,
+        touch: false,
+        family,
+        java: true,
+        firmware: None,
     }
+}
+
+const fn dct3(
+    id: &'static str,
+    name: &'static str,
+    year: u16,
+    width: u32,
+    height: u32,
+    product_code: &'static str,
+) -> Phone {
+    Phone {
+        java: false,
+        firmware: Some(Firmware {
+            engine: FirmwareEngine::Dct3,
+            product_code,
+        }),
+        ..java(id, name, year, width, height, Family::Dct3)
+    }
+}
+
+const fn s60(
+    id: &'static str,
+    name: &'static str,
+    year: u16,
+    width: u32,
+    height: u32,
+    product_code: &'static str,
+) -> Phone {
+    Phone {
+        java: false,
+        firmware: eka2l1(product_code),
+        ..java(id, name, year, width, height, Family::S60)
+    }
+}
+
+const fn eka2l1(product_code: &'static str) -> Option<Firmware> {
+    Some(Firmware {
+        engine: FirmwareEngine::Eka2l1,
+        product_code,
+    })
+}
+
+/// Phones that run `.jar` games.
+pub fn java_phones() -> impl Iterator<Item = &'static Phone> {
+    PHONES.iter().filter(|phone| phone.java)
 }
 
 pub fn phone_by_id(id: &str) -> Option<&'static Phone> {
@@ -151,7 +228,7 @@ fn size_in_name(name: &str) -> Option<(u32, u32)> {
             // The first part is the title, which may be a number itself.
             name.split(['-', '_', '.']).skip(1).find_map(|part| {
                 let width: u32 = part.parse().ok()?;
-                let phone = PHONES.iter().find(|phone| phone.width == width)?;
+                let phone = java_phones().find(|phone| phone.width == width)?;
                 Some((phone.width, phone.height))
             })
         })
@@ -160,10 +237,9 @@ fn size_in_name(name: &str) -> Option<(u32, u32)> {
 fn phone_for(size: Option<(u32, u32)>) -> &'static Phone {
     // 240x320 was the most common target, so it is the fallback too.
     let (width, height) = size.unwrap_or((240, 320));
-    PHONES
-        .iter()
+    java_phones()
         .min_by_key(|phone| phone.width.abs_diff(width) + phone.height.abs_diff(height))
-        .expect("PHONES is not empty")
+        .expect("some phones run Java")
 }
 
 #[cfg(test)]
@@ -208,6 +284,26 @@ mod tests {
         assert_eq!(phone("game_360_demo.jar"), "5800");
         assert_eq!(phone("128-game.jar"), "6300");
         assert_eq!(phone("game.jar"), "6300");
+    }
+
+    #[test]
+    fn every_phone_runs_java_or_boots() {
+        for phone in &PHONES {
+            assert!(
+                phone.java || phone.firmware.is_some(),
+                "{} has no engine",
+                phone.id
+            );
+            assert_eq!(
+                phone_by_id(phone.id),
+                Some(phone),
+                "duplicate id {}",
+                phone.id
+            );
+        }
+        assert!(PHONES.windows(2).all(|w| w[0].year <= w[1].year));
+        let dct3 = PHONES.iter().filter(|p| p.family == Family::Dct3).count();
+        assert_eq!(dct3, 6);
     }
 
     #[test]
