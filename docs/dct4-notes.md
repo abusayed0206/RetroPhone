@@ -491,6 +491,11 @@ Read on the 07.60 build (`flash.plain`, disassembled with `arm-none-eabi-objdump
 - 07.60's start-up stream (our engine's log): `11 DA DB DC 11 0F 36(00) 26(04) 3A(05) 2D(00 02 04 06 08 0A 0C 0E ...)`,
   four border clears, `2B(00 01 00 A0) 2A(00 02 00 81) 2C(FF...) 29`. Windows are 16-bit start/end pairs; RAM 132x162;
   visible columns 2..0x81, rows 1..0xA0.
+- **DMA (P13f)**: the LCD driver's piece sender (`0x011E6182`) writes the piece's first byte to `UIF+0x1C` itself and
+  starts hw_dma (`0x01082F38`) from buf+1 with size N-1, 16 KiB pieces. So the size register is the bytes DMA moves
+  (our engine's "count - 1" read it wrong). hw_dma writes control bit 8 for mode 1, else bit 9: `0x259`. ngfxe's
+  BRAIN ignores bits 8/9, raises IRQ 0x409 (group 2 bit 6) at the end; its UIF pulses a request a byte after each
+  write. Covered with no change; test in `ngfxe-ip-upp/tests/brain_dma.rs`.
 - `hw_lcd` id read at `0x011E7232`: each of DA/DB/DC, two reads, second kept (so a dummy byte first). Id3 and Id1 are
   then looked up in lists at `0x0185E684` that hold only `0x00FF`: nothing is refused.
 - ngfxe: `UIF+0x1A` UIFLCDCR and `+0x1C` UIFLCDTDR are these registers. Added panel `suez` (`CmdSet::SerialWide`,
