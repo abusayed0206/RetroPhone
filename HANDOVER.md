@@ -33,27 +33,21 @@ Still missing for the plan: DCT3 `.fls` firmware and DCT4 service installers. Cl
 download the Nokia firmware and the N-Gage commercial games; the user supplies them.
 Symbian/N-Gage titles are empty.
 
-## Waiting for the user
+## Plan (2026-12-27)
 
-- Results of the last manual test: import all 99 games on desktop; Push Box fills a Nokia 6610; Frog
-  Escape and Tank Ace 1944 speed and controls; Turbo Jet Ski 3D draws; Stalker speed.
-- Their plan for the underlying architecture. Avoid large structural changes until they share it.
-- Their next instruction. They said they would give it after the last report.
+Desktop only. Boot real phones inside the app, phone and game categories, a `.jar` installer.
+**Work from [docs/ROADMAP.md](docs/ROADMAP.md)**: take the first `todo` task whose needs are done.
+DCT3 engine source: `resources/tools/nokia-dct3-emulator` (djr-747, commit `ae58fee`).
 
 ## Next steps
 
-These are proposals; the user's next instruction comes first.
-
-1. Show what the two soft keys do on menu screens. Kilox has no public call for the labels, so this
-   needs an engine change or another way to read them.
-2. Find out why Stalker, Transforma123 and CovertOps 3D are slow.
-3. Fix the games that fail: Dark Woods and Mobile Sand (blank), Motorola Billiards, RollerBot and
-   Sudoku J2ME (do not start).
+1. Continue the roadmap at the first open task (A1 was started 2026-12-27; see its status).
+2. Before D3 or S2, ask the user about building locally (WSL) or in CI.
 
 ## What the user decided
 
 - Commit after each small step (user, 2026-12-27). Never push unless asked.
-- Local builds and installing build tools are allowed for this project.
+- Local builds: the global rule says ask first and prefer GitHub Actions. Ask before each build.
 - Find games through the source list in [CLAUDE.md](CLAUDE.md), section 6.
 - Unclear licences are fine for test games now. The repository stays private, and the user will split
   it into a new one before publishing.

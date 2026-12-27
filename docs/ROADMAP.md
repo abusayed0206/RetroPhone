@@ -1,0 +1,87 @@
+# Roadmap: desktop phones that boot
+
+Plan changed on 2026-12-27: **desktop only** (Windows first, Linux next). The app boots real Nokia
+firmware where an engine exists, and shows phones and games by category. A `.jar` installer puts
+games on a phone. The web build is frozen: keep it compiling only while that costs nothing.
+
+How to use this file: pick the first task whose status is `todo` and whose "needs" are `done`.
+Do one task, run its check, commit, then mark it `done` with the date and commit. A new session
+starts here after [HANDOVER.md](../HANDOVER.md).
+
+## Phone families and engines
+
+| Family | Phones | Engine | How it boots | State |
+| --- | --- | --- | --- | --- |
+| DCT3 | 2100, 3210, 3310, 3330, 3410, 5210 (and 23 more in the engine) | [djr-747/nokia-dct3-emulator](https://github.com/djr-747/nokia-dct3-emulator), C, GPL-2 | real MCU firmware; DSP by HLE v2, so no DSP dump needed | engine exists, Linux-tested; clone in `resources/tools/nokia-dct3-emulator` (commit `ae58fee`) |
+| Symbian S60 / N-Gage | N-Gage, N70, N95, 3650… | EKA2L1, C++ | real phone ROM + RPKG dump supplied by the user | engine exists; clone in `resources/tools/EKA2L1` |
+| Series 40 (DCT4, BB5) | 3100, 6230, 6300… | **none exists** | — | stage 1: our own S40-style phone shell running `.jar` files in Kilox. Stage 2: research a real DCT4 engine |
+| J2ME on any Java phone | everything with Java | Kilox (already in the app) | not a boot; runs the MIDlet | works |
+
+Engine notes:
+
+- The DCT3 engine has a headless host in `src/web/main.c` (functions `dct3_web_boot`, `dct3_web_run_cycles`,
+  `dct3_web_fb`, key input). Our host copies that loop without Emscripten.
+- **Licence:** the DCT3 repo says "GPLv2" with an OpenSSL exception, and one source file says
+  GPL-2.0-or-later. Kilox is GPL-3.0-only. GPL-2.0-only code cannot ship in one binary with GPL-3.0-only
+  code. So the DCT3 engine runs as a **separate program** (`dct3-host`) that our app starts and talks
+  to over pipes. That is allowed whatever the answer, and a crash in C code cannot take the app down.
+  EKA2L1 runs the same way.
+- Our DCT3 files: `resources/firmware/DCT3/<pack>/`. `...E` = MCU+PPM flash file, `...0` = full flash
+  (probably what the engine calls `.fls`). Confirm in task D2.
+- Builds: the user's global rule says ask before any local build and prefer GitHub Actions. The repo has
+  no remote yet, so each build task starts by asking.
+
+## Stage A: app shell for phones and categories
+
+| ID | Task | Needs | Done when | Status |
+| --- | --- | --- | --- | --- |
+| A1 | Phone list as data: `crates/nokia-catalog/phones.toml` (or extend `PHONES`) with family, engine, screen, keypad layout, firmware path pattern, era | — | unit test loads every phone; each has an engine | todo |
+| A2 | Firmware scanner: find DCT3 packs and EKA2L1 ROMs under a user folder and match them to phones by product code (NHM-5 → 3310) | A1 | test maps all six packs in `resources/firmware/DCT3` | todo |
+| A3 | Home screen with two tabs: **Phones** (grid, a badge saying "boots" / "needs firmware" / "Java shell") and **Games** (current catalog) | A1 | manual check: both tabs show; clicking a phone opens a detail page | todo |
+| A4 | Game categories: genre, publisher, screen size, engine; keyword search | — | search "racing 240x320" returns matching games | todo |
+| A5 | `.jar` installer: pick or drop a `.jar`/`.jad`, choose a phone, copy into the app library under that phone; refuse files that are not MIDlets | A1 | test installs a fixture `.jar` and rejects a text file | todo |
+| A6 | `EmulatorCore` grows a `Media::Firmware` variant and a `PhoneSession` that owns a child process | A1 | trait compiles; Kilox still passes its tests | todo |
+
+## Stage D: DCT3 phones boot in the app
+
+| ID | Task | Needs | Done when | Status |
+| --- | --- | --- | --- | --- |
+| D1 | Settle the DCT3 licence: read every licence header and `third_party/` notice; write the result here | — | this file names the licence of each part | todo |
+| D2 | Find which of our files the engine accepts: read its flash loader (`src/hw/flash`, launcher in `run`) and the `.fls` format | — | notes here say which file to pass for each pack | todo |
+| D3 | **Ask the user**, then build the stock SDL app in WSL (`make gui`) and boot our 3310 (v6.39) and 3410 (v5.46) | D2 | screenshot of the standby screen recorded in TESTING.md | todo |
+| D4 | Write `dct3-host`: a headless C program from `src/web/main.c` minus Emscripten. Protocol on stdin/stdout: `key <code> <down>`, `run <ms>`, reply = 84×48 (or model size) bitmap + buzzer events | D3 | runs in WSL; a script boots the 3310 and saves a PNG of standby | todo |
+| D5 | Build `dct3-host` for Windows (MSYS2 clang or MinGW; drop OpenSSL/network parts behind the engine's own flags) | D4 | `dct3-host.exe` boots the 3310 on Windows | todo |
+| D6 | Rust side: `Dct3Process` implements `EmulatorCore` by talking to `dct3-host` | A6, D4 | integration test boots to standby (ignored when firmware is absent) | todo |
+| D7 | Phone skin and keypad for 3310/3410 in the app, keys mapped to the engine's keypad matrix (`docs/keypad-input-3310.md`) | D6, A3 | manual: play Snake II on the 3310 inside the app | todo |
+| D8 | Buzzer sound through the existing audio output | D7 | manual: ringtone plays | todo |
+| D9 | Save and resume: the engine's machine snapshot plus NVRAM, kept per phone | D6 | close and reopen resumes the same screen | todo |
+| D10 | Add 2100, 3210, 3330, 5210 profiles | D7 | each boots to standby; TESTING.md row per phone | todo |
+
+## Stage S: Symbian phones boot in the app (EKA2L1)
+
+| ID | Task | Needs | Done when | Status |
+| --- | --- | --- | --- | --- |
+| S1 | Read EKA2L1's frontends: is there a headless or library mode, and how are device ROMs installed? | — | notes here | todo |
+| S2 | **Ask the user**, then build EKA2L1 for Windows (CI preferred) | S1 | the stock app runs | todo |
+| S3 | Start EKA2L1 from our app for a chosen phone, in its own window first | A6, S2 | Phones tab "Boot" opens an N-Gage/N70 when the user has the ROM | todo |
+| S4 | Embed: render EKA2L1's screen in our window (shared texture or frame pipe) | S3 | screen inside our skin | todo |
+| S5 | `.sis`/`.sisx` installer through EKA2L1's install command | S3 | installs a free test `.sis` | todo |
+
+## Stage J: Series 40 phones (Java shell now, real engine later)
+
+| ID | Task | Needs | Done when | Status |
+| --- | --- | --- | --- | --- |
+| J1 | S40 shell: a phone screen with a simple menu (Games, Gallery-free) listing the jars installed on that phone; opening one runs Kilox at that phone's resolution | A3, A5 | manual: 6300 shell lists and runs two games | todo |
+| J2 | Preinstalled games: offer the 133 jars from `resources/firmware/DCT4_extracted` on the matching phone (Bounce on 6610/3200, Snake EX2 on 3100…) | J1, A2 | each phone shows its own built-in games | todo |
+| J3 | Research a real DCT4 engine: CPU (ARM7TDMI in UPP), memory map and peripherals from the RH-19 (3100) firmware; reuse the DCT3 engine's ARM core (mGBA). Write findings in `docs/dct4-notes.md` | — | notes list the boot ROM path, flash layout and first peripherals touched | todo |
+| J4 | DCT4 boot prototype: run 3100 MCU firmware to the first LCD write | J3 | trace shows the first LCD command | todo |
+
+## Later
+
+- Game screenshots: match `j2me-full-romset/Photos/` to games (see IMPROVEMENTS.md).
+- 3D J2ME games: FreeJ2ME-Plus as a child process.
+- The 3410 firmware has its own Java; installing a `.jar` into the real 3410 would need the engine's flash or FBUS path.
+
+## Done
+
+(move tasks here with date and commit)
