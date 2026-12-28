@@ -71,6 +71,7 @@ Open work only, most important first in each group. Remove an item when it is do
 - `resources/j2me-full-romset/Photos/` holds 1,366 screenshots named by number (`photo_1000@...jpg`),
   with no link to a game. Match them by upload order or by image, then store the match per game.
 - Catalog entries need keywords (genre, publisher, series, phone size) and the backend each one needs.
+- Stopping the DCT3 server leaves its browser tab open but broken. Programs this app did not start do not show in the status bar.
 - Start opens the emulator's own window, not the chosen phone: ngfxe and the DCT3 browser build each ask for the model and firmware again. Pass the model where they accept it. Phone years are from memory; check them. The 1100, 1600, 2300 and 8310 are filed as `Family::Series40` though they are not.
 - CI is Windows-only and runs only the catalog tests and the launcher test. Bring back Linux, macOS, web and the game tests later (`scripts/fetch-games.sh` was never committed).
 - 183 Romset games now sit only in `j2me-vault/Games/` (see `resources/DEDUP-LOG.tsv`). Keep their
