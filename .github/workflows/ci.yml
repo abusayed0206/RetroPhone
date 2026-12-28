@@ -1,21 +1,26 @@
 name: Windows build
 
-# Windows only for now (user, 2026-12-28): one working build with the outside emulators bundled.
+# Windows only for now (user, 2026-12-28). Daily: refresh the phone inventory from the emulators'
+# repos, build, and publish the rolling release `windows-latest` with a copy of each emulator.
 
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: "17 3 * * *"
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: windows-build
+  cancel-in-progress: false
 
 env:
   CARGO_PROFILE_DEV_DEBUG: 0
   GH_TOKEN: ${{ github.token }}
-  NGFXE_TAG: v0.4.6
-  S40_REV: 28c494bd07ec78f241d6e7e074b929ae737c59e3
-  DCT3_REV: a2ff5fb88184ff4f881af7feb2622360ac457532
+  GITHUB_TOKEN: ${{ github.token }}
 
 jobs:
   windows:
@@ -25,6 +30,22 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Refresh the inventory
+        run: |
+          pip install -q pillow
+          python tools/update_inventory.py
+          if [ -n "$(git status --porcelain catalog)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add catalog
+            git commit -q -m "Inventory: refresh from the emulators' repos"
+            git push -q
+          fi
+          echo "DCT3_REV=$(awk '/^# dct3 /{print $3}' catalog/phones.tsv)" >> "$GITHUB_ENV"
+          echo "S40_REV=$(awk '/^# series40 /{print $3}' catalog/phones.tsv)" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@stable
       - run: git clone -q https://github.com/lori47/nokia-series40-emulator s40 && git -C s40 checkout -q "$S40_REV"
       - uses: Swatinem/rust-cache@v2
@@ -38,22 +59,36 @@ jobs:
       - name: Bundle
         run: |
           out=RetroPhone-windows
-          mkdir -p "$out/emulators/c3emu" "$out/emulators/dct3-web"
+          mkdir -p "$out/emulators/c3emu" "$out/emulators/dct3-web" release
           cp target/release/retrophone.exe "$out/"
+          cp -r catalog "$out/"
           cp s40/target/release/c3emu.exe s40/LICENSE s40/NOTICE.md "$out/emulators/c3emu/"
-          gh release download "$NGFXE_TAG" -R defteame/ngfxe -p ngfxe-windows-x64-portable.zip
-          7z x -y -o"$out/emulators" ngfxe-windows-x64-portable.zip > /dev/null
+          gh release download -R defteame/ngfxe -p ngfxe-windows-x64-portable.zip -D release
+          NGFXE_TAG=$(gh release view -R defteame/ngfxe --json tagName --jq .tagName)
+          7z x -y -o"$out/emulators" release/ngfxe-windows-x64-portable.zip > /dev/null
           git clone -q --no-checkout https://github.com/djr-747/nokia-dct3-emulator dct3
           git -C dct3 checkout -q "$DCT3_REV" -- web LICENSE
           cp -r dct3/web/. "$out/emulators/dct3-web/"
           cp dct3/LICENSE "$out/emulators/dct3-web/"
           cat > "$out/emulators/SOURCES.txt" <<EOF
           Bundled emulators, each under its own licence (see its folder):
-          ngfxe $NGFXE_TAG (MPL-2.0)            https://github.com/defteame/ngfxe
+          ngfxe $NGFXE_TAG (MPL-2.0)  https://github.com/defteame/ngfxe
           nokia-series40-emulator $S40_REV (GPL-3.0)  https://github.com/lori47/nokia-series40-emulator
-          nokia-dct3-emulator $DCT3_REV (GPL-2.0) https://github.com/djr-747/nokia-dct3-emulator
+          nokia-dct3-emulator $DCT3_REV (GPL-2.0)  https://github.com/djr-747/nokia-dct3-emulator
+          Their exact sources are attached to the RetroPhone release.
           EOF
+          7z a -tzip "release/RetroPhone-windows.zip" "$out" > /dev/null
+          curl -fsSL -o "release/nokia-dct3-emulator-$DCT3_REV.tar.gz" "https://github.com/djr-747/nokia-dct3-emulator/archive/$DCT3_REV.tar.gz"
+          curl -fsSL -o "release/nokia-series40-emulator-$S40_REV.tar.gz" "https://github.com/lori47/nokia-series40-emulator/archive/$S40_REV.tar.gz"
+          curl -fsSL -o "release/ngfxe-$NGFXE_TAG-source.tar.gz" "https://github.com/defteame/ngfxe/archive/refs/tags/$NGFXE_TAG.tar.gz"
+          echo "NGFXE_TAG=$NGFXE_TAG" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v6
         with:
           name: RetroPhone-windows
           path: RetroPhone-windows
+      - name: Publish the rolling release
+        run: |
+          gh release delete windows-latest --cleanup-tag -y || true
+          gh release create windows-latest release/* --target "$(git rev-parse HEAD)" --prerelease \
+            --title "RetroPhone for Windows (latest)" \
+            --notes "Built $(date -u +%F) from $(git rev-parse --short HEAD). Unzip RetroPhone-windows.zip and run retrophone.exe. Bundles ngfxe $NGFXE_TAG, the Series 40 emulator ${S40_REV:0:7} and the DCT3 emulator ${DCT3_REV:0:7}; their sources are attached."

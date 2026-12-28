@@ -64,6 +64,10 @@ Open work only, most important first in each group. Remove an item when it is do
 
 ## Catalog
 
+- The forks of the emulators are not synced automatically; GITHUB_TOKEN cannot push to them. Add a PAT secret and a `gh repo sync` step, or rely on the release's source copies.
+- `PHONES` in `nokia-catalog/src/lib.rs` (Java phones, DCT3 firmware matching) duplicates part of the inventory. Merge them when games move to outside emulators too.
+- ngfxe phones come from its docs at HEAD, but the bundled ngfxe is its latest release, which may lack the newest phones.
+
 - `resources/j2me-full-romset/Photos/` holds 1,366 screenshots named by number (`photo_1000@...jpg`),
   with no link to a game. Match them by upload order or by image, then store the match per game.
 - Catalog entries need keywords (genre, publisher, series, phone size) and the backend each one needs.

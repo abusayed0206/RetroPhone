@@ -2,6 +2,7 @@
 
 mod app;
 mod audio;
+mod phones;
 mod player;
 mod store;
 mod theme;

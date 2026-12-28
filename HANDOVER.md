@@ -7,7 +7,19 @@ Last updated: 2026-12-27
 
 ## Where things stand
 
-See "Top priority" below. Committed on `main` from 2026-12-27. Remote: public GitHub repo abusayed0206/RetroPhone (origin), created 2026-12-28; CI builds there, not on this PC. The catalog lists 51 phones: the 42 that outside emulators run (29 DCT3 emulator, 11 ngfxe, 2 Series 40 emulator), shown in a Phones panel. On desktop each outside-emulator phone has a Start button (`nokia-backends/src/external.rs`): ngfxe's desktop app, c3emu on a chosen `.mcusw`, or the DCT3 browser build served on a local port. CI is Windows-only (user, 2026-12-28) and its artifact `RetroPhone-windows` bundles all three under `emulators/`. Goal from the user: run as many phones as possible with other people's emulators; polish later.
+Direction since 2026-12-28 (AGENTS.md rule 7): RetroPhone is a launcher and inventory over other people's
+emulators. Our own engines (`nokia-dct4`, the 2600c-2 on ngfxe) are parked.
+
+- Inventory: `catalog/phones.tsv` + `catalog/images/`, made by `tools/update_inventory.py` from djr-747's DCT3
+  emulator (models in `src/models`, pictures `web/shells/*/body.png`), ngfxe (`docs/reference/phones.md`, pictures
+  from defteame/ngfxe-assets skins) and lori47's Series 40 emulator (README status table). Only
+  `catalog/years.tsv` is hand-kept: add a year when the script reports "no year for".
+- App: Phones tab (default) shows a card per phone; clicking shows the steps, then opens the emulator
+  (`crates/nokia-app/src/phones.rs`, launcher `crates/nokia-backends/src/external.rs`). Games tab = the old library.
+- GitHub: public repo abusayed0206/RetroPhone. `.github/workflows/ci.yml` runs daily and on push: refreshes the
+  inventory (commits it), builds Windows, publishes the rolling release `windows-latest` (zip + emulator sources
+  + ngfxe binary). Forks kept: abusayed0206/nokia-dct3-emulator, ngfxe, ngfxe-assets, nokia-series40-emulator.
+- Do not build locally; use the workflow.
 
 ## Resources folder
 
