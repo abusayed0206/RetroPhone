@@ -1,5 +1,5 @@
 # dct3 a2ff5fb88184ff4f881af7feb2622360ac457532
-# ngfxe bde9af4492f2482f804a9ae3c582b92bba4c64f8
+# ngfxe cfaf403f97c655ca24f900dd9ee1c203cdcac5a2
 # series40 28c494bd07ec78f241d6e7e074b929ae737c59e3
 id	name	code	year	emulator	status	image
 dct3-5110	Nokia 5110	NSE-1	1998	dct3	runs	images/dct3-5110.png
@@ -36,12 +36,13 @@ dct3-5210	Nokia 5210	NSM-5	2002	dct3	runs	images/dct3-5210.png
 ngfxe-1100	Nokia 1100	RH-18	2003	ngfxe	runs	images/ngfxe-rh-18.png
 ngfxe-3100	Nokia 3100	RH-19	2003	ngfxe	runs	images/ngfxe-rh-19.png
 ngfxe-6220	Nokia 6220	RH-20	2003	ngfxe	runs	images/ngfxe-rh-20.png
-ngfxe-6600	Nokia 6600	NHL-10	2003	ngfxe	in progress	images/ngfxe-nhl-10.png
+ngfxe-6600	Nokia 6600	NHL-10	2003	ngfxe	runs	images/ngfxe-nhl-10.png
 ngfxe-7250i	Nokia 7250i	NHL-4JX	2003	ngfxe	runs	images/ngfxe-nhl-4jx.png
 ngfxe-3220	Nokia 3220	RH-37	2004	ngfxe	runs	images/ngfxe-rh-37.png
 ngfxe-5140	Nokia 5140	NPL-5	2004	ngfxe	runs	images/ngfxe-npl-5.png
+ngfxe-6230	Nokia 6230	RH-12	2004	ngfxe	runs	images/ngfxe-rh-12.png
 ngfxe-6610i	Nokia 6610i	RM-37	2004	ngfxe	runs	images/ngfxe-rm-37.png
-ngfxe-7610	Nokia 7610	RH-51	2004	ngfxe	in progress	images/ngfxe-rh-51.png
+ngfxe-7610	Nokia 7610	RH-51	2004	ngfxe	runs	images/ngfxe-rh-51.png
 ngfxe-2300	Nokia 2300	RM-4	2005	ngfxe	runs	images/ngfxe-rm-4.png
 ngfxe-6020	Nokia 6020	RM-30	2005	ngfxe	runs	images/ngfxe-rm-30.png
 ngfxe-1600	Nokia 1600	RH-64	2006	ngfxe	runs	images/ngfxe-rh-64.png

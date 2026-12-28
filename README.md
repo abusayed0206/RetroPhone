@@ -11,7 +11,7 @@ firmware from a phone you own; none is included here or in the emulators.
 
 <!-- inventory:start -->
 <!-- Written by tools/update_inventory.py from catalog/phones.tsv; edits here are overwritten. -->
-43 phones work in 3 emulators:
+46 phones work in 3 emulators:
 
 | Phone | Year | Type | Emulator |
 | --- | --- | --- | --- |
@@ -49,17 +49,20 @@ firmware from a phone you own; none is included here or in the emulators.
 | Nokia 1100 | 2003 | RH-18 | [ngfxe](https://github.com/defteame/ngfxe) |
 | Nokia 3100 | 2003 | RH-19 | [ngfxe](https://github.com/defteame/ngfxe) |
 | Nokia 6220 | 2003 | RH-20 | [ngfxe](https://github.com/defteame/ngfxe) |
+| Nokia 6600 | 2003 | NHL-10 | [ngfxe](https://github.com/defteame/ngfxe) |
 | Nokia 7250i | 2003 | NHL-4JX | [ngfxe](https://github.com/defteame/ngfxe) |
 | Nokia 3220 | 2004 | RH-37 | [ngfxe](https://github.com/defteame/ngfxe) |
 | Nokia 5140 | 2004 | NPL-5 | [ngfxe](https://github.com/defteame/ngfxe) |
+| Nokia 6230 | 2004 | RH-12 | [ngfxe](https://github.com/defteame/ngfxe) |
 | Nokia 6610i | 2004 | RM-37 | [ngfxe](https://github.com/defteame/ngfxe) |
+| Nokia 7610 | 2004 | RH-51 | [ngfxe](https://github.com/defteame/ngfxe) |
 | Nokia 2300 | 2005 | RM-4 | [ngfxe](https://github.com/defteame/ngfxe) |
 | Nokia 6020 | 2005 | RM-30 | [ngfxe](https://github.com/defteame/ngfxe) |
 | Nokia 1600 | 2006 | RH-64 | [ngfxe](https://github.com/defteame/ngfxe) |
 | Nokia C3-00 | 2010 | RM-614 | [Series 40 emulator](https://github.com/lori47/nokia-series40-emulator) |
 | Nokia X2-01 | 2011 | RM-709 | [Series 40 emulator](https://github.com/lori47/nokia-series40-emulator) |
 
-Not working yet: Nokia 6600 (in progress, [ngfxe](https://github.com/defteame/ngfxe)), Nokia 7610 (in progress, [ngfxe](https://github.com/defteame/ngfxe)), Nokia 6300 (research, [Series 40 emulator](https://github.com/lori47/nokia-series40-emulator)), Nokia 2700 (research, [Series 40 emulator](https://github.com/lori47/nokia-series40-emulator)).
+Not working yet: Nokia 6300 (research, [Series 40 emulator](https://github.com/lori47/nokia-series40-emulator)), Nokia 2700 (research, [Series 40 emulator](https://github.com/lori47/nokia-series40-emulator)).
 <!-- inventory:end -->
 
 ## How to run or check a phone
