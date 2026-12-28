@@ -92,7 +92,11 @@ pub fn start(engine: FirmwareEngine, firmware: Option<&Path>) -> Result<(), Stri
     let command = match engine {
         // shortcut: a second click while ngfxe runs does nothing; its window is already open.
         FirmwareEngine::Ngfxe if status(engine).is_some() => return Ok(()),
-        FirmwareEngine::Ngfxe => Command::new(program(&dir, "ngfxe/ngfxe-desktop")?),
+        FirmwareEngine::Ngfxe => {
+            let mut command = Command::new(program(&dir, "ngfxe/ngfxe-desktop")?);
+            command.arg("--data").arg(data_folder("ngfxe")?);
+            command
+        }
         FirmwareEngine::Series40 => {
             let firmware = firmware.ok_or("Choose the phone's .mcusw firmware file.")?;
             stop(engine);
@@ -100,7 +104,7 @@ pub fn start(engine: FirmwareEngine, firmware: Option<&Path>) -> Result<(), Stri
             command
                 .arg(firmware)
                 .arg("--storage")
-                .arg(dir.join("c3emu-data"));
+                .arg(data_folder("c3emu")?);
             command
         }
         other => return Err(format!("{} cannot be started here yet.", other.name())),
@@ -108,6 +112,17 @@ pub fn start(engine: FirmwareEngine, firmware: Option<&Path>) -> Result<(), Stri
     let child = spawn(command)?;
     running().insert(engine, Running::Program(child));
     Ok(())
+}
+
+/// A data folder in the user's profile. ngfxe refuses to keep firmware inside a git work tree,
+/// which `emulators/` is when the app runs from a checkout.
+fn data_folder(name: &str) -> Result<PathBuf, String> {
+    let home = std::env::var_os("USERPROFILE")
+        .or_else(|| std::env::var_os("HOME"))
+        .ok_or("No home folder for the emulator's data.")?;
+    let dir = PathBuf::from(home).join("RetroPhone").join(name);
+    fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    Ok(dir)
 }
 
 fn program(dir: &Path, name: &str) -> Result<PathBuf, String> {
