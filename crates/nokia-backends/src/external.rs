@@ -107,7 +107,7 @@ pub fn start(engine: FirmwareEngine, firmware: Option<&Path>) -> Result<(), Stri
                 .arg(data_folder("c3emu")?);
             command
         }
-        other => return Err(format!("{} cannot be started here yet.", other.name())),
+        FirmwareEngine::Dct3 => unreachable!("served above"),
     };
     let child = spawn(command)?;
     running().insert(engine, Running::Program(child));

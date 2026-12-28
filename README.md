@@ -76,7 +76,7 @@ Keep firmware outside any git repository: ngfxe refuses to store it inside one, 
 
 1. Download `RetroPhone-windows.zip` from the [windows-latest release](https://github.com/abusayed0206/RetroPhone/releases/tag/windows-latest)
    and unzip it outside any git repository.
-2. Run `retrophone.exe`. The Phones tab shows every phone with its picture, emulator and status.
+2. Run `retrophone.exe`. It shows every phone with its picture, emulator and status.
 3. Click a phone: RetroPhone shows what to do in the emulator, then opens it. The bar at the bottom shows
    which emulators are running, with Start and Stop.
 
@@ -99,14 +99,11 @@ Not in the app yet. Checked on 2026-12-28.
 
 ## Our own work (halted)
 
-Halted on 2026-12-28 to keep the project to the inventory and launcher. Kept for reference, not developed:
-
-- `crates/nokia-dct4` and `tools/dct4_*.py`: our own DCT4 engine and firmware tools. They boot the 2600 classic
-  (RM-340) to its idle loop.
-- `patches/ngfxe`: our start on a 2600 classic board for ngfxe (not upstream). Notes in `docs/dct4-notes.md`.
-- `tools/dct3-host`: a host program for the DCT3 emulator.
-- The Games tab: J2ME games through [Kilox](https://github.com/H3nb/Kilox). Games will move to outside emulators later.
-- `docs/ROADMAP.md`: the plan for that work, kept as history.
+Halted on 2026-12-28 to keep the project to the inventory and launcher, and moved off `main`. The branch
+[`archive/own-work`](https://github.com/abusayed0206/RetroPhone/tree/archive/own-work) keeps it: our own DCT4
+engine and firmware tools (they boot the 2600 classic, RM-340, to its idle loop), a start on a 2600 classic board
+for ngfxe, a host program for the DCT3 emulator, and a J2ME games player built on
+[Kilox](https://github.com/H3nb/Kilox).
 
 ## Licence
 

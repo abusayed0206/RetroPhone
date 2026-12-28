@@ -8,8 +8,3 @@ publish.workspace = true
 
 [dependencies]
 nokia-core.workspace = true
-kilox-ffi = { git = "https://github.com/H3nb/Kilox", rev = "bf1f40703657d59c0896fa1f893801c963e65f3d", default-features = false }
-kilox-host = { git = "https://github.com/H3nb/Kilox", rev = "bf1f40703657d59c0896fa1f893801c963e65f3d" }
-
-[dev-dependencies]
-nokia-catalog.workspace = true

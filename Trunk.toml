@@ -1,3 +1,0 @@
-[build]
-target = "crates/nokia-app/index.html"
-dist = "dist"

@@ -3,6 +3,7 @@
 
 use crate::{Outbox, theme};
 use eframe::egui::{self, RichText};
+use nokia_backends::external::{status, stop};
 use nokia_catalog::inventory::{self, Model};
 use nokia_core::FirmwareEngine;
 use std::collections::HashMap;
@@ -279,7 +280,6 @@ fn start(model: &Model, outbox: &Outbox) {
     start_engine(model.engine, &model.name, outbox);
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 fn start_engine(engine: FirmwareEngine, phone: &str, outbox: &Outbox) {
     let firmware = if engine == FirmwareEngine::Series40 {
         let picked = rfd::FileDialog::new()
@@ -295,22 +295,6 @@ fn start_engine(engine: FirmwareEngine, phone: &str, outbox: &Outbox) {
         outbox.error(format!("{phone}: {error}"));
     }
 }
-
-#[cfg(target_arch = "wasm32")]
-fn start_engine(_engine: FirmwareEngine, phone: &str, outbox: &Outbox) {
-    outbox.error(format!("{phone}: emulators open from the desktop app."));
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-use nokia_backends::external::{status, stop};
-
-#[cfg(target_arch = "wasm32")]
-fn status(_engine: FirmwareEngine) -> Option<String> {
-    None
-}
-
-#[cfg(target_arch = "wasm32")]
-fn stop(_engine: FirmwareEngine) {}
 
 /// One line per emulator: running or stopped, with Start or Stop.
 pub fn status_ui(ui: &mut egui::Ui, outbox: &Outbox) {
@@ -353,7 +337,6 @@ pub fn status_ui(ui: &mut egui::Ui, outbox: &Outbox) {
 
 /// `catalog/` next to the app (the Windows build ships it), else the repo's own copy.
 fn catalog_folder() -> PathBuf {
-    #[cfg(not(target_arch = "wasm32"))]
     if let Some(dir) = std::env::current_exe()
         .ok()
         .and_then(|exe| Some(exe.parent()?.join("catalog")))
@@ -364,12 +347,6 @@ fn catalog_folder() -> PathBuf {
     PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../catalog"))
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 fn read(path: &std::path::Path) -> Option<Vec<u8>> {
     std::fs::read(path).ok()
-}
-
-#[cfg(target_arch = "wasm32")]
-fn read(_path: &std::path::Path) -> Option<Vec<u8>> {
-    None
 }

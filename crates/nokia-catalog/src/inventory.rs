@@ -78,7 +78,6 @@ pub fn steps(model: &Model) -> Vec<String> {
             "Keep its .ppm_* and .image_* files in the same folder; they load too.".into(),
             "The emulator opens in its own window.".into(),
         ],
-        _ => Vec::new(),
     }
 }
 
