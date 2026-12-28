@@ -102,3 +102,11 @@ If you'd like to put this data directly into your Rust project, I can help you:
    background, start with short runs, then record, commit and report. For the 2600c-2 on ngfxe, follow
    "Rules for ngfxe work" in HANDOVER.md.
 6. **Stop for manual testing.** After each major fix or feature, run the automated checks, start or link the build, give the user a short list of steps with the expected result, and wait for their feedback before starting the next feature. Record their result in `docs/TESTING.md` as tested by the user.
+7. **Use other people's emulators; do not build from scratch** (user, 2026-12-28). RetroPhone is a launcher and
+   inventory: it lists phones with a picture and the outside emulator that runs them (djr-747's DCT3 emulator,
+   defteame/ngfxe for DCT4, lori47's Series 40 emulator, later more). Clicking a phone opens that emulator directly
+   or first shows the steps the user must take. The list follows upstream as its owners add phones (often daily),
+   so it is data generated from their repos, not code. Keep forks and a release copy of each emulator. Our own
+   engines (`nokia-dct4`, the 2600c-2 work) are parked. Games get the same treatment later.
+8. **Windows build only for now** (user, 2026-12-28). CI makes one Windows build on GitHub; do not build locally.
+   Fix and polish later.
