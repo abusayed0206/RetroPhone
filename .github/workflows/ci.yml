@@ -91,7 +91,13 @@ jobs:
           path: RetroPhone-windows
       - name: Publish the rolling release
         run: |
-          gh release delete windows-latest --cleanup-tag -y || true
-          gh release create windows-latest release/* --target "$(git rev-parse HEAD)" --prerelease \
-            --title "RetroPhone for Windows (latest)" \
-            --notes "Built $(date -u +%F) from $(git rev-parse --short HEAD). Unzip RetroPhone-windows.zip and run retrophone.exe. Bundles ngfxe $NGFXE_TAG, the Series 40 emulator ${S40_REV:0:7} and the DCT3 emulator ${DCT3_REV:0:7}; their sources are attached."
+          notes="Built $(date -u +%F) from $(git rev-parse --short HEAD). Unzip RetroPhone-windows.zip and run retrophone.exe. Bundles ngfxe $NGFXE_TAG, the Series 40 emulator ${S40_REV:0:7} and the DCT3 emulator ${DCT3_REV:0:7}; their sources are attached."
+          # Keep one release and replace its files; re-creating it after a delete is refused (HTTP 403).
+          if gh release view windows-latest > /dev/null 2>&1; then
+            old=$(gh release view windows-latest --json assets --jq '.assets[].name')
+            for name in $old; do [ -f "release/$name" ] || gh release delete-asset windows-latest "$name" -y; done
+            gh release upload windows-latest release/* --clobber
+            gh release edit windows-latest --notes "$notes"
+          else
+            gh release create windows-latest release/* --prerelease --title "RetroPhone for Windows (latest)" --notes "$notes"
+          fi
