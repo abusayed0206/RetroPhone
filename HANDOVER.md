@@ -7,7 +7,7 @@ Last updated: 2026-12-27
 
 ## Where things stand
 
-See "Top priority" below. Committed on `main` from 2026-12-27. No remote.
+See "Top priority" below. Committed on `main` from 2026-12-27. Remote: public GitHub repo abusayed0206/RetroPhone (origin), created 2026-12-28; CI builds there, not on this PC. The catalog lists 51 phones: the 42 that outside emulators run (29 DCT3 emulator, 11 ngfxe, 2 Series 40 emulator), shown in a Phones panel; ngfxe and Series 40 are not wired into the app yet.
 
 ## Resources folder
 

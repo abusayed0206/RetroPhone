@@ -205,6 +205,7 @@ PASS does not prove the picture is right, so look at new games in the app too.
 - Sound: effects, and MIDI with a soundfont, on desktop and in the browser.
 - Touch on the Nokia 5800 profile, and the keypad on a real phone.
 - Every phone model; only the 6300 and 6610 have been used.
+- The Phones panel (2026-12-28): 51 phones with their engines, on Windows and in the browser. ngfxe and Series 40 emulator phones cannot be started from the app yet.
 - High scores surviving Restart and a change of phone.
 - A damaged save, a full disk or full browser storage, and a game that crashes.
 - Linux and macOS builds, and Firefox and Safari.
