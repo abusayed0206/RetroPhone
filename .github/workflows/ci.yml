@@ -36,7 +36,8 @@ jobs:
       - name: Refresh the inventory
         run: |
           pip install -q pillow
-          python tools/update_inventory.py
+          # A failed refresh keeps the committed inventory; the build goes on.
+          python tools/update_inventory.py || { echo "::warning::inventory refresh failed"; git checkout -- catalog; git clean -fdq catalog; }
           if [ -n "$(git status --porcelain catalog)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

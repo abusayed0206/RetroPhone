@@ -12,6 +12,8 @@ import os
 import re
 import shutil
 import sys
+import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -31,8 +33,15 @@ def get(url):
     token = os.environ.get("GITHUB_TOKEN")
     if token and "api.github.com" in url:
         request.add_header("Authorization", f"Bearer {token}")
-    with urllib.request.urlopen(request, timeout=60) as response:
-        return response.read()
+    for attempt in range(5):
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response:
+                return response.read()
+        except urllib.error.HTTPError as error:
+            # GitHub's file server sometimes answers 503 or 429 under load.
+            if error.code not in (429, 500, 502, 503, 504) or attempt == 4:
+                raise
+        time.sleep(2 ** attempt)
 
 
 def head(repo):
