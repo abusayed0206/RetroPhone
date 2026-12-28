@@ -239,21 +239,16 @@ impl App {
     }
 
     fn library_ui(&mut self, ui: &mut egui::Ui) {
-        egui::Panel::top("header").show(ui, |ui| {
-            ui.add_space(12.0);
+        let header = egui::Frame::side_top_panel(ui.style())
+            .inner_margin(egui::Margin::symmetric(theme::PAGE, 0))
+            .stroke(egui::Stroke::new(1.0, theme::BORDER));
+        egui::Panel::top("header").frame(header).show(ui, |ui| {
             ui.horizontal(|ui| {
-                ui.heading(RichText::new("RetroPhone").size(26.0).strong());
-                ui.add_space(16.0);
-                ui.selectable_value(
-                    &mut self.show_games,
-                    false,
-                    RichText::new("Phones").size(16.0),
-                );
-                ui.selectable_value(
-                    &mut self.show_games,
-                    true,
-                    RichText::new("Games").size(16.0),
-                );
+                ui.set_height(52.0);
+                ui.label(RichText::new("RetroPhone").size(18.0).strong());
+                ui.add_space(24.0);
+                tab(ui, &mut self.show_games, false, "Phones");
+                tab(ui, &mut self.show_games, true, "Games");
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let label = RichText::new("Add games").color(theme::INK);
                     if self.show_games
@@ -263,19 +258,17 @@ impl App {
                     }
                 });
             });
-            ui.label(
-                RichText::new("Classic Nokia phones and games, run by their emulators.")
-                    .color(theme::TEXT_SOFT),
-            );
-            ui.add_space(10.0);
         });
+        let page = egui::Frame::central_panel(ui.style()).inner_margin(theme::PAGE);
         if !self.show_games {
             let (phones, outbox) = (&mut self.phones, &self.outbox);
-            egui::CentralPanel::default().show(ui, |ui| phones.ui(ui, outbox));
+            egui::CentralPanel::default()
+                .frame(page)
+                .show(ui, |ui| phones.ui(ui, outbox));
             return;
         }
         let mut action = None;
-        egui::CentralPanel::default().show(ui, |ui| {
+        egui::CentralPanel::default().frame(page).show(ui, |ui| {
             if self.entries.is_empty() {
                 let text = if self.loading {
                     "Opening your games…"
@@ -424,6 +417,34 @@ impl eframe::App for App {
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
         self.close_player();
     }
+}
+
+/// A header tab: plain text with a 2px underline when selected.
+fn tab(ui: &mut egui::Ui, value: &mut bool, this: bool, label: &str) {
+    let selected = *value == this;
+    let color = if selected {
+        theme::TEXT
+    } else {
+        theme::TEXT_SOFT
+    };
+    let response = ui
+        .add(
+            egui::Label::new(RichText::new(label).size(15.0).color(color))
+                .sense(egui::Sense::click()),
+        )
+        .on_hover_cursor(egui::CursorIcon::PointingHand);
+    if selected {
+        let rect = response.rect;
+        let y = ui.max_rect().bottom() - 1.0;
+        ui.painter().line_segment(
+            [egui::pos2(rect.left(), y), egui::pos2(rect.right(), y)],
+            egui::Stroke::new(2.0, theme::LCD),
+        );
+    }
+    if response.clicked() {
+        *value = this;
+    }
+    ui.add_space(12.0);
 }
 
 fn entry_ui(ui: &mut egui::Ui, entry: &Entry, index: usize) -> Option<Action> {
