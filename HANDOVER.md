@@ -19,7 +19,12 @@ emulators. Our own engines (`nokia-dct4`, the 2600c-2 on ngfxe) are parked.
 - GitHub: public repo abusayed0206/RetroPhone. `.github/workflows/ci.yml` runs daily and on push: refreshes the
   inventory (commits it), builds Windows, publishes the rolling release `windows-latest` (zip + emulator sources
   + ngfxe binary). Forks kept: abusayed0206/nokia-dct3-emulator, ngfxe, ngfxe-assets, nokia-series40-emulator.
-- Do not build locally; use the workflow.
+- Do not build locally; use the workflow. On 2026-12-28 the user said: no builds now; wait for instructions.
+- README: working-phone table between `<!-- inventory:* -->` markers is written by the generator; the
+  "Other emulators found" table (EKA2L1, ngage-emu, bialasik 3310, c3emu, FreeJ2ME, J2ME-Loader, WIE) is by hand.
+  Hosted versions: retro-phone.com (DCT3, by djr-747, 3310 firmware built in), ngfxe.com, androettop.github.io/c3emu.
+- Halted (own work): `crates/nokia-dct4`, `tools/dct4_*.py`, `patches/ngfxe` (2600c-2), `tools/dct3-host`, the
+  Kilox Games tab, `docs/ROADMAP.md`. The sections below about them are history.
 
 ## Resources folder
 
@@ -32,7 +37,7 @@ DCT4 installers for many phones are in `firmware/DCT4` (the 6610i RM-37 04.20 on
 supplies firmware; Claude does not download Nokia firmware or commercial games.
 Symbian/N-Gage titles are empty.
 
-## Top priority: the Nokia 2600c-2 (RM-340) on ngfxe
+## Halted: the Nokia 2600c-2 (RM-340) on ngfxe (history)
 
 The user wants the 2600c-2 to "work perfectly", inside the app. On 2026-12-27 the user chose to run it on
 **ngfxe** (djr-747/ngfxe, MPL-2.0, an open Rust DCT4 emulator with DSP, sound, network, keys and Java), not on our

@@ -121,6 +121,36 @@ def series40_phones():
     return sha, phones
 
 
+EMULATOR_LINKS = {
+    "dct3": "[DCT3 emulator](https://github.com/djr-747/nokia-dct3-emulator)",
+    "ngfxe": "[ngfxe](https://github.com/defteame/ngfxe)",
+    "series40": "[Series 40 emulator](https://github.com/lori47/nokia-series40-emulator)",
+}
+
+
+def readme_section(rows):
+    """The README's working-phone table, from the inventory rows."""
+    working = [r for r in rows if r[5] == "runs"]
+    other = [r for r in rows if r[5] != "runs"]
+    lines = [f"{len(working)} phones work in {len({r[4] for r in working})} emulators:", "",
+             "| Phone | Year | Type | Emulator |", "| --- | --- | --- | --- |"]
+    lines += [f"| {r[1]} | {r[3] or '?'} | {r[2]} | {EMULATOR_LINKS[r[4]]} |" for r in working]
+    if other:
+        names = ", ".join(f"{r[1]} ({r[5]}, {EMULATOR_LINKS[r[4]]})" for r in other)
+        lines += ["", f"Not working yet: {names}."]
+    return "\n".join(lines)
+
+
+def write_readme(rows):
+    path = ROOT.parent / "README.md"
+    text = path.read_text(encoding="utf-8")
+    start, end = "<!-- inventory:start -->", "<!-- inventory:end -->"
+    head, rest = text.split(start, 1)
+    body, tail = rest.split(end, 1)
+    note = "<!-- Written by tools/update_inventory.py from catalog/phones.tsv; edits here are overwritten. -->"
+    path.write_text(f"{head}{start}\n{note}\n{readme_section(rows)}\n{end}{tail}", encoding="utf-8", newline="\n")
+
+
 def main():
     years = {}
     years_file = ROOT / "years.tsv"
@@ -142,6 +172,7 @@ def main():
     missing = sorted({r[2] for r in rows if not r[3]})
     lines = revisions + ["\t".join(COLUMNS)] + ["\t".join(r) for r in rows]
     (ROOT / "phones.tsv").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    write_readme(rows)
     print(f"{len(rows)} phones; no year for: {', '.join(missing) or 'none'}")
 
 

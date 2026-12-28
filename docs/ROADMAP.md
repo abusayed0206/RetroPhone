@@ -1,5 +1,8 @@
 # Roadmap: desktop phones that boot
 
+> **Halted on 2026-12-28.** The project is now an inventory and launcher over other people's emulators (see
+> README and AGENTS.md rules 7-9). This file is kept as history of our own engine work; do not pick tasks from it.
+
 Plan changed on 2026-12-27: **desktop only** (Windows first, Linux next). The app boots real Nokia
 firmware where an engine exists, and shows phones and games by category. A `.jar` installer puts
 games on a phone. The web build is frozen: keep it compiling only while that costs nothing.

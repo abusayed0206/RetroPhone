@@ -37,11 +37,11 @@ jobs:
         run: |
           pip install -q pillow
           # A failed refresh keeps the committed inventory; the build goes on.
-          python tools/update_inventory.py || { echo "::warning::inventory refresh failed"; git checkout -- catalog; git clean -fdq catalog; }
-          if [ -n "$(git status --porcelain catalog)" ]; then
+          python tools/update_inventory.py || { echo "::warning::inventory refresh failed"; git checkout -- catalog README.md; git clean -fdq catalog; }
+          if [ -n "$(git status --porcelain catalog README.md)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add catalog
+            git add catalog README.md
             git commit -q -m "Inventory: refresh from the emulators' repos"
             git push -q
           fi
