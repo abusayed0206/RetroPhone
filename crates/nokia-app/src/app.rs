@@ -251,6 +251,10 @@ impl App {
             );
             ui.add_space(10.0);
         });
+        egui::Panel::left("phones")
+            .resizable(true)
+            .default_size(240.0)
+            .show(ui, phones_ui);
         let mut action = None;
         egui::CentralPanel::default().show(ui, |ui| {
             if self.entries.is_empty() {
@@ -401,6 +405,30 @@ impl eframe::App for App {
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
         self.close_player();
     }
+}
+
+/// Every catalog phone with the engines that run it.
+fn phones_ui(ui: &mut egui::Ui) {
+    ui.add_space(12.0);
+    ui.label(
+        RichText::new(format!("Phones ({})", PHONES.len()))
+            .size(18.0)
+            .strong(),
+    );
+    egui::ScrollArea::vertical().show(ui, |ui| {
+        for phone in &PHONES {
+            let mut engines: Vec<&str> = phone.firmware.iter().map(|f| f.engine.name()).collect();
+            if phone.java {
+                engines.push("Java games (Kilox)");
+            }
+            ui.add_space(6.0);
+            ui.label(RichText::new(phone.name).strong());
+            ui.label(
+                RichText::new(format!("{} · {}", phone.year, engines.join(", ")))
+                    .color(theme::TEXT_SOFT),
+            );
+        }
+    });
 }
 
 fn entry_ui(ui: &mut egui::Ui, entry: &Entry, index: usize) -> Option<Action> {

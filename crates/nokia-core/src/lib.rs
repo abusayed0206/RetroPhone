@@ -96,6 +96,23 @@ pub enum FirmwareEngine {
     Eka2l1,
     /// Our own DCT4 engine (UPP ASIC, ARM7TDMI), being built: docs/ROADMAP.md track N-DCT4.
     Dct4,
+    /// defteame/ngfxe, the open DCT4 emulator; not wired into the app yet.
+    Ngfxe,
+    /// lori47/nokia-series40-emulator (c3emu fork) for BB5 phones; not wired into the app yet.
+    Series40,
+}
+
+impl FirmwareEngine {
+    /// Name shown in the catalog.
+    pub fn name(self) -> &'static str {
+        match self {
+            FirmwareEngine::Dct3 => "DCT3 emulator",
+            FirmwareEngine::Eka2l1 => "EKA2L1",
+            FirmwareEngine::Dct4 => "RetroPhone DCT4",
+            FirmwareEngine::Ngfxe => "ngfxe",
+            FirmwareEngine::Series40 => "Series 40 emulator",
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

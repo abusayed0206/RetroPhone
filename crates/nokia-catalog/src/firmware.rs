@@ -124,8 +124,14 @@ fn version(bytes: &[u8]) -> Option<String> {
     .then(|| String::from_utf8_lossy(v).into_owned())
 }
 
+/// Whole codes only, so `NSM-3` does not match inside `NSM-3D`.
 fn contains(hay: &[u8], needle: &[u8]) -> bool {
-    hay.windows(needle.len()).any(|w| w == needle)
+    hay.windows(needle.len()).enumerate().any(|(i, w)| {
+        w == needle
+            && !hay
+                .get(i + needle.len())
+                .is_some_and(u8::is_ascii_alphanumeric)
+    })
 }
 
 #[cfg(test)]
@@ -162,6 +168,13 @@ mod tests {
         assert!(set.mcu.ends_with("A.0"));
         assert_eq!(set.ppms.len(), 1);
         assert_eq!(set.eeproms.len(), 1);
+    }
+
+    #[test]
+    fn product_codes_match_whole() {
+        assert!(contains(b"x NSM-3D\n", b"NSM-3D"));
+        assert!(!contains(b"x NSM-3D\n", b"NSM-3"));
+        assert!(contains(b"x NSM-3", b"NSM-3"));
     }
 
     /// Runs on the user's own downloads in `resources/`.

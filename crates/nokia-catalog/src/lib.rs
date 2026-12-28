@@ -9,30 +9,61 @@ use std::io::{Cursor, Read};
 use zip::ZipArchive;
 
 /// Ordered oldest first; the library lists them in this order.
-pub const PHONES: [Phone; 16] = [
+pub const PHONES: [Phone; 51] = [
+    dct3("5110", "Nokia 5110", 1998, 84, 48, "NSE-1"),
+    dct3("5130", "Nokia 5130", 1998, 84, 48, "NSK-1"),
+    dct3("5190", "Nokia 5190", 1998, 84, 48, "NSB-1"),
+    dct3("6110", "Nokia 6110", 1998, 84, 48, "NSE-3"),
+    dct3("6130", "Nokia 6130", 1998, 84, 48, "NSK-3"),
+    dct3("6150", "Nokia 6150", 1998, 84, 48, "NSM-1"),
+    dct3("6190", "Nokia 6190", 1998, 84, 48, "NSB-3"),
+    dct3("8810", "Nokia 8810", 1998, 84, 48, "NSE-6"),
     dct3("3210", "Nokia 3210", 1999, 84, 48, "NSE-8"),
+    dct3("5110i", "Nokia 5110i", 1999, 84, 48, "NSE-2"),
+    dct3("7110", "Nokia 7110", 1999, 96, 65, "NSE-5"),
+    dct3("8210", "Nokia 8210", 1999, 84, 48, "NSM-3"),
+    dct3("8850", "Nokia 8850", 1999, 84, 48, "NSM-2"),
     dct3("3310", "Nokia 3310", 2000, 84, 48, "NHM-5"),
+    dct3("3390", "Nokia 3390", 2000, 84, 48, "NPB-1"),
+    dct3("6210", "Nokia 6210", 2000, 96, 60, "NPE-3"),
+    dct3("6250", "Nokia 6250", 2000, 96, 60, "NHM-3"),
+    dct3("8250", "Nokia 8250", 2000, 84, 48, "NSM-3D"),
+    dct3("8290", "Nokia 8290", 2000, 84, 48, "NSB-7"),
+    dct3("8855", "Nokia 8855", 2000, 84, 48, "NSM-4"),
+    dct3("8890", "Nokia 8890", 2000, 84, 48, "NSB-6"),
     dct3("3330", "Nokia 3330", 2001, 84, 48, "NHM-6"),
+    dct3("5510", "Nokia 5510", 2001, 84, 48, "NPM-5"),
+    ngfxe("8310", "Nokia 8310", 2001, 84, 48, "NHM-7"),
     dct3("2100", "Nokia 2100", 2002, 96, 65, "NAM-2"),
+    // Same NHM-5 image as the 3310; the emulator tells them apart by EEPROM, so files match the 3310.
+    dct3("3315", "Nokia 3315", 2002, 84, 48, "NHM-5NY"),
+    dct3("3350", "Nokia 3350", 2002, 96, 65, "NHM-9"),
     Phone {
         java: true,
         ..dct3("3410", "Nokia 3410", 2002, 96, 65, "NHM-2")
     },
+    dct3("3610", "Nokia 3610", 2002, 96, 65, "NAM-1"),
     dct3("5210", "Nokia 5210", 2002, 84, 48, "NSM-5"),
     java("6610", "Nokia 6610", 2002, 128, 128, Family::Series40),
+    ngfxe("1100", "Nokia 1100", 2003, 96, 65, "RH-18"),
     Phone {
-        firmware: Some(Firmware {
-            engine: FirmwareEngine::Dct4,
-            product_code: "RH-19",
-        }),
-        ..java("3100", "Nokia 3100", 2003, 128, 128, Family::Series40)
+        java: true,
+        ..ngfxe("3100", "Nokia 3100", 2003, 128, 128, "RH-19")
     },
+    ngfxe("6220", "Nokia 6220", 2003, 128, 128, "RH-20"),
+    ngfxe("7250i", "Nokia 7250i", 2003, 128, 128, "NHL-4JX"),
     s60("ngage", "Nokia N-Gage", 2003, 176, 208, "NEM-4"),
+    ngfxe("3220", "Nokia 3220", 2004, 128, 128, "RH-37"),
+    ngfxe("5140", "Nokia 5140", 2004, 128, 128, "NPL-5"),
+    ngfxe("6610i", "Nokia 6610i", 2004, 128, 128, "RM-37"),
+    ngfxe("2300", "Nokia 2300", 2005, 96, 65, "RM-4"),
+    ngfxe("6020", "Nokia 6020", 2005, 128, 128, "RM-30"),
     java("6230i", "Nokia 6230i", 2005, 208, 208, Family::Series40),
     Phone {
         firmware: eka2l1("RM-84"),
         ..java("n70", "Nokia N70", 2005, 176, 208, Family::S60)
     },
+    ngfxe("1600", "Nokia 1600", 2006, 96, 68, "RH-64"),
     java("6300", "Nokia 6300", 2007, 240, 320, Family::Series40),
     Phone {
         firmware: eka2l1("RM-159"),
@@ -69,6 +100,8 @@ pub const PHONES: [Phone; 16] = [
             Family::Series40,
         )
     },
+    s40emu("c3-00", "Nokia C3-00", 2010, 320, 240, "RM-614"),
+    s40emu("x2-01", "Nokia X2-01", 2011, 320, 240, "RM-709"),
 ];
 
 const fn java(
@@ -122,6 +155,43 @@ const fn s60(
         java: false,
         firmware: eka2l1(product_code),
         ..java(id, name, year, width, height, Family::S60)
+    }
+}
+
+/// shortcut: the 1100, 1600, 2300 and 8310 are not Series 40, but no code groups by family yet.
+const fn ngfxe(
+    id: &'static str,
+    name: &'static str,
+    year: u16,
+    width: u32,
+    height: u32,
+    product_code: &'static str,
+) -> Phone {
+    Phone {
+        java: false,
+        firmware: Some(Firmware {
+            engine: FirmwareEngine::Ngfxe,
+            product_code,
+        }),
+        ..java(id, name, year, width, height, Family::Series40)
+    }
+}
+
+const fn s40emu(
+    id: &'static str,
+    name: &'static str,
+    year: u16,
+    width: u32,
+    height: u32,
+    product_code: &'static str,
+) -> Phone {
+    Phone {
+        java: false,
+        firmware: Some(Firmware {
+            engine: FirmwareEngine::Series40,
+            product_code,
+        }),
+        ..java(id, name, year, width, height, Family::Series40)
     }
 }
 
@@ -327,7 +397,15 @@ mod tests {
         }
         assert!(PHONES.windows(2).all(|w| w[0].year <= w[1].year));
         let dct3 = PHONES.iter().filter(|p| p.family == Family::Dct3).count();
-        assert_eq!(dct3, 6);
+        assert_eq!(dct3, 29);
+        let ngfxe = PHONES
+            .iter()
+            .filter(|p| {
+                p.firmware
+                    .is_some_and(|f| f.engine == FirmwareEngine::Ngfxe)
+            })
+            .count();
+        assert_eq!(ngfxe, 11);
     }
 
     #[test]
