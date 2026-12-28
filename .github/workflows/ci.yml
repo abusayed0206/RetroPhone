@@ -68,7 +68,9 @@ jobs:
           NGFXE_TAG=$(gh release view -R defteame/ngfxe --json tagName --jq .tagName)
           7z x -y -o"$out/emulators" release/ngfxe-windows-x64-portable.zip > /dev/null
           git clone -q --no-checkout https://github.com/djr-747/nokia-dct3-emulator dct3
-          git -C dct3 checkout -q "$DCT3_REV" -- web LICENSE
+          git -C dct3 checkout -q "$DCT3_REV" -- web LICENSE tools/web_fingerprint.mjs
+          # Their page loads files through asset-manifest.json, which their build makes and does not commit.
+          (cd dct3 && node tools/web_fingerprint.mjs web)
           cp -r dct3/web/. "$out/emulators/dct3-web/"
           cp dct3/LICENSE "$out/emulators/dct3-web/"
           cat > "$out/emulators/SOURCES.txt" <<EOF

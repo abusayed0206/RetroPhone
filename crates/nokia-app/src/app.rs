@@ -261,6 +261,12 @@ impl App {
         });
         let page = egui::Frame::central_panel(ui.style()).inner_margin(theme::PAGE);
         if !self.show_games {
+            let bar = egui::Frame::side_top_panel(ui.style())
+                .inner_margin(egui::Margin::symmetric(theme::PAGE, 0))
+                .stroke(egui::Stroke::new(1.0, theme::BORDER));
+            egui::Panel::bottom("emulators")
+                .frame(bar)
+                .show(ui, |ui| crate::phones::status_ui(ui, &self.outbox));
             let (phones, outbox) = (&mut self.phones, &self.outbox);
             egui::CentralPanel::default()
                 .frame(page)

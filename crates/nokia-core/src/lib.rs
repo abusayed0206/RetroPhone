@@ -88,7 +88,7 @@ pub struct Firmware {
     pub product_code: &'static str,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum FirmwareEngine {
     /// djr-747/nokia-dct3-emulator; its browser build is served locally and opened.
     Dct3,

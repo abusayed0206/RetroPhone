@@ -275,11 +275,15 @@ fn skip_id(model: &Model) -> egui::Id {
     egui::Id::new(("skip-steps", model.engine.name()))
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 fn start(model: &Model, outbox: &Outbox) {
-    let firmware = if model.engine == FirmwareEngine::Series40 {
+    start_engine(model.engine, &model.name, outbox);
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn start_engine(engine: FirmwareEngine, phone: &str, outbox: &Outbox) {
+    let firmware = if engine == FirmwareEngine::Series40 {
         let picked = rfd::FileDialog::new()
-            .set_title(format!("{} firmware (.mcusw)", model.name))
+            .set_title(format!("{phone} firmware (.mcusw)"))
             .add_filter("Series 40 firmware", &["mcusw"])
             .pick_file();
         let Some(picked) = picked else { return };
@@ -287,17 +291,64 @@ fn start(model: &Model, outbox: &Outbox) {
     } else {
         None
     };
-    if let Err(error) = nokia_backends::external::start(model.engine, firmware.as_deref()) {
-        outbox.error(format!("{}: {error}", model.name));
+    if let Err(error) = nokia_backends::external::start(engine, firmware.as_deref()) {
+        outbox.error(format!("{phone}: {error}"));
     }
 }
 
 #[cfg(target_arch = "wasm32")]
-fn start(model: &Model, outbox: &Outbox) {
-    outbox.error(format!(
-        "{}: emulators open from the desktop app.",
-        model.name
-    ));
+fn start_engine(_engine: FirmwareEngine, phone: &str, outbox: &Outbox) {
+    outbox.error(format!("{phone}: emulators open from the desktop app."));
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+use nokia_backends::external::{status, stop};
+
+#[cfg(target_arch = "wasm32")]
+fn status(_engine: FirmwareEngine) -> Option<String> {
+    None
+}
+
+#[cfg(target_arch = "wasm32")]
+fn stop(_engine: FirmwareEngine) {}
+
+/// One line per emulator: running or stopped, with Start or Stop.
+pub fn status_ui(ui: &mut egui::Ui, outbox: &Outbox) {
+    let mut any = false;
+    ui.horizontal(|ui| {
+        ui.set_height(40.0);
+        for engine in FILTERS.iter().filter_map(|(engine, _)| *engine) {
+            ui.label(RichText::new(engine.name()).strong());
+            match status(engine) {
+                Some(detail) => {
+                    any = true;
+                    let text = if detail.starts_with("http") {
+                        format!("Ready at {detail}")
+                    } else {
+                        format!("Running, {detail}")
+                    };
+                    ui.label(RichText::new(text).color(theme::LCD));
+                    if ui.small_button("Stop").clicked() {
+                        stop(engine);
+                    }
+                }
+                None => {
+                    ui.label(RichText::new("Stopped").color(theme::TEXT_SOFT));
+                    if ui.small_button("Start").clicked() {
+                        start_engine(engine, engine.name(), outbox);
+                    }
+                }
+            }
+            ui.add_space(8.0);
+            ui.separator();
+            ui.add_space(8.0);
+        }
+    });
+    if any {
+        // Notices an emulator window closed by the user.
+        ui.ctx()
+            .request_repaint_after(std::time::Duration::from_secs(1));
+    }
 }
 
 /// `catalog/` next to the app (the Windows build ships it), else the repo's own copy.
