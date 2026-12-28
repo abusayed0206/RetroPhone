@@ -191,6 +191,27 @@ impl App {
         }
     }
 
+    /// Starts another project's emulator for `phone` as its own program.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn start_external(&self, phone: &Phone) {
+        let Some(engine) = phone.firmware.map(|f| f.engine) else {
+            return;
+        };
+        let firmware = if engine == nokia_core::FirmwareEngine::Series40 {
+            let picked = rfd::FileDialog::new()
+                .set_title(format!("{} firmware (.mcusw)", phone.name))
+                .add_filter("Series 40 firmware", &["mcusw"])
+                .pick_file();
+            let Some(picked) = picked else { return };
+            Some(picked)
+        } else {
+            None
+        };
+        if let Err(error) = nokia_backends::external::start(engine, firmware.as_deref()) {
+            self.outbox.error(format!("{}: {error}", phone.name));
+        }
+    }
+
     fn pick_files(&self) {
         let dialog = rfd::AsyncFileDialog::new()
             .add_filter("Phone games and soundfonts", &["jar", "sf2"])
@@ -251,10 +272,17 @@ impl App {
             );
             ui.add_space(10.0);
         });
-        egui::Panel::left("phones")
+        let start = egui::Panel::left("phones")
             .resizable(true)
             .default_size(240.0)
-            .show(ui, phones_ui);
+            .show(ui, phones_ui)
+            .inner;
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(phone) = start {
+            self.start_external(phone);
+        }
+        #[cfg(target_arch = "wasm32")]
+        let _ = start;
         let mut action = None;
         egui::CentralPanel::default().show(ui, |ui| {
             if self.entries.is_empty() {
@@ -407,8 +435,9 @@ impl eframe::App for App {
     }
 }
 
-/// Every catalog phone with the engines that run it.
-fn phones_ui(ui: &mut egui::Ui) {
+/// Every catalog phone with the engines that run it; returns the phone whose Start was clicked.
+fn phones_ui(ui: &mut egui::Ui) -> Option<&'static Phone> {
+    let mut start = None;
     ui.add_space(12.0);
     ui.label(
         RichText::new(format!("Phones ({})", PHONES.len()))
@@ -422,13 +451,23 @@ fn phones_ui(ui: &mut egui::Ui) {
                 engines.push("Java games (Kilox)");
             }
             ui.add_space(6.0);
-            ui.label(RichText::new(phone.name).strong());
+            ui.horizontal(|ui| {
+                ui.label(RichText::new(phone.name).strong());
+                let external = phone.firmware.is_some_and(|f| f.engine.external());
+                if cfg!(not(target_arch = "wasm32"))
+                    && external
+                    && ui.small_button("Start").clicked()
+                {
+                    start = Some(phone);
+                }
+            });
             ui.label(
                 RichText::new(format!("{} · {}", phone.year, engines.join(", ")))
                     .color(theme::TEXT_SOFT),
             );
         }
     });
+    start
 }
 
 fn entry_ui(ui: &mut egui::Ui, entry: &Entry, index: usize) -> Option<Action> {

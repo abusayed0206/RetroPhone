@@ -90,19 +90,27 @@ pub struct Firmware {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FirmwareEngine {
-    /// djr-747/nokia-dct3-emulator, run as the `dct3-host` child process.
+    /// djr-747/nokia-dct3-emulator; its browser build is served locally and opened.
     Dct3,
     /// EKA2L1, run as a child process.
     Eka2l1,
     /// Our own DCT4 engine (UPP ASIC, ARM7TDMI), being built: docs/ROADMAP.md track N-DCT4.
     Dct4,
-    /// defteame/ngfxe, the open DCT4 emulator; not wired into the app yet.
+    /// defteame/ngfxe, the open DCT4 emulator; its desktop app is started as a program.
     Ngfxe,
-    /// lori47/nokia-series40-emulator (c3emu fork) for BB5 phones; not wired into the app yet.
+    /// lori47/nokia-series40-emulator (c3emu fork) for BB5 phones, started as a program.
     Series40,
 }
 
 impl FirmwareEngine {
+    /// Another project's emulator, which the desktop app starts as its own program.
+    pub fn external(self) -> bool {
+        matches!(
+            self,
+            FirmwareEngine::Dct3 | FirmwareEngine::Ngfxe | FirmwareEngine::Series40
+        )
+    }
+
     /// Name shown in the catalog.
     pub fn name(self) -> &'static str {
         match self {

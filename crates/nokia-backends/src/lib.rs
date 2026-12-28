@@ -1,5 +1,8 @@
 //! Emulator backends. Kilox runs J2ME games on native and in the browser.
 
+#[cfg(not(target_arch = "wasm32"))]
+pub mod external;
+
 use kilox_ffi::{
     DeviceProfile, EngineConfig, EngineState, KiloxEngine, PointerAction, RunStatus, SoundBank,
 };
