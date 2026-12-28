@@ -7,7 +7,7 @@ Last updated: 2026-12-27
 
 ## Where things stand
 
-See "Top priority" below. Committed on `main` from 2026-12-27. Remote: public GitHub repo abusayed0206/RetroPhone (origin), created 2026-12-28; CI builds there, not on this PC. The catalog lists 51 phones: the 42 that outside emulators run (29 DCT3 emulator, 11 ngfxe, 2 Series 40 emulator), shown in a Phones panel; ngfxe and Series 40 are not wired into the app yet.
+See "Top priority" below. Committed on `main` from 2026-12-27. Remote: public GitHub repo abusayed0206/RetroPhone (origin), created 2026-12-28; CI builds there, not on this PC. The catalog lists 51 phones: the 42 that outside emulators run (29 DCT3 emulator, 11 ngfxe, 2 Series 40 emulator), shown in a Phones panel. On desktop each outside-emulator phone has a Start button (`nokia-backends/src/external.rs`): ngfxe's desktop app, c3emu on a chosen `.mcusw`, or the DCT3 browser build served on a local port. CI is Windows-only (user, 2026-12-28) and its artifact `RetroPhone-windows` bundles all three under `emulators/`. Goal from the user: run as many phones as possible with other people's emulators; polish later.
 
 ## Resources folder
 

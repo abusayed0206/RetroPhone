@@ -67,9 +67,8 @@ Open work only, most important first in each group. Remove an item when it is do
 - `resources/j2me-full-romset/Photos/` holds 1,366 screenshots named by number (`photo_1000@...jpg`),
   with no link to a game. Match them by upload order or by image, then store the match per game.
 - Catalog entries need keywords (genre, publisher, series, phone size) and the backend each one needs.
-- The new ngfxe (11) and Series 40 emulator (2) phones are listed but cannot start: add launchers like dct3-host. Phone years are from memory; check them. The 1100, 1600, 2300 and 8310 are filed as `Family::Series40` though they are not.
-- CI calls `scripts/fetch-games.sh`, which is not in the repo, so the native jobs stop before the tests (seen 2026-12-28, first GitHub run).
-- CI runs `cargo test -- --include-ignored`, which runs the test that reads local `resources/` firmware; it fails on GitHub runners.
+- Start opens the emulator's own window, not the chosen phone: ngfxe and the DCT3 browser build each ask for the model and firmware again. Pass the model where they accept it. Phone years are from memory; check them. The 1100, 1600, 2300 and 8310 are filed as `Family::Series40` though they are not.
+- CI is Windows-only and runs only the catalog tests and the launcher test. Bring back Linux, macOS, web and the game tests later (`scripts/fetch-games.sh` was never committed).
 - 183 Romset games now sit only in `j2me-vault/Games/` (see `resources/DEDUP-LOG.tsv`). Keep their
   Romset membership when building the catalog.
 
