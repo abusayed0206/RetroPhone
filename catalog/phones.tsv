@@ -1,5 +1,5 @@
 # dct3 a2ff5fb88184ff4f881af7feb2622360ac457532
-# ngfxe 516b8e628483b83eb2ff4af087444323d416bcae
+# ngfxe b4eaa44965a580d2fd5eda24fa4d7f1b545c05bb
 # series40 28c494bd07ec78f241d6e7e074b929ae737c59e3
 id	name	code	year	emulator	status	image
 dct3-5110	Nokia 5110	NSE-1	1998	dct3	runs	images/dct3-5110.png
@@ -50,3 +50,5 @@ s40-6300	Nokia 6300	RM-217	2007	series40	research
 s40-2700	Nokia 2700	RM-561	2009	series40	research	
 s40-c3-00	Nokia C3-00	RM-614	2010	series40	runs	
 s40-x2-01	Nokia X2-01	RM-709	2011	series40	runs	
+ngfxe-7710	Nokia 7710	RM-12		ngfxe	runs	images/ngfxe-rm-12.png
+ngfxe-9500	Nokia 9500 Communicator	RA-2		ngfxe	runs	
