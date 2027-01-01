@@ -11,7 +11,7 @@ firmware from a phone you own; none is included here or in the emulators.
 
 <!-- inventory:start -->
 <!-- Written by tools/update_inventory.py from catalog/phones.tsv; edits here are overwritten. -->
-48 phones work in 3 emulators:
+49 phones work in 3 emulators:
 
 | Phone | Year | Type | Emulator |
 | --- | --- | --- | --- |
@@ -61,6 +61,7 @@ firmware from a phone you own; none is included here or in the emulators.
 | Nokia 1600 | 2006 | RH-64 | [ngfxe](https://github.com/defteame/ngfxe) |
 | Nokia C3-00 | 2010 | RM-614 | [Series 40 emulator](https://github.com/lori47/nokia-series40-emulator) |
 | Nokia X2-01 | 2011 | RM-709 | [Series 40 emulator](https://github.com/lori47/nokia-series40-emulator) |
+| Nokia 6090 | ? | NME-3 | [DCT3 emulator](https://github.com/djr-747/nokia-dct3-emulator) |
 | Nokia 7710 | ? | RM-12 | [ngfxe](https://github.com/defteame/ngfxe) |
 | Nokia 9500 Communicator | ? | RA-2 | [ngfxe](https://github.com/defteame/ngfxe) |
 
